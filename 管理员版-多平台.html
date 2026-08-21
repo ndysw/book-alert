@@ -190,7 +190,8 @@ footer a{color:var(--color-info);text-decoration:none}
 .settings-panel .row .btn{flex:1}
 
 
-.fab-sync{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:800;background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;border:none;border-radius:999px;padding:14px 22px;font-size:.9rem;font-weight:700;box-shadow:0 8px 24px rgba(59,130,246,.4);cursor:pointer;display:flex;align-items:center;gap:8px}
+.fab-sync{display:none;/* 已隐藏，一键同步仅管理员用，查看无需 */}
+.fab-sync-hidden{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:800;background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;border:none;border-radius:999px;padding:14px 22px;font-size:.9rem;font-weight:700;box-shadow:0 8px 24px rgba(59,130,246,.4);cursor:pointer;display:flex;align-items:center;gap:8px}
 .fab-sync:active{transform:translateX(-50%) scale(.97)}
 .sync-modal textarea{width:100%;background:var(--bg-base);border:1px solid var(--border-color);color:var(--text-primary);padding:10px 12px;border-radius:8px;font-size:.78rem;outline:none;resize:vertical}
 .sync-modal .hint{font-size:.72rem;color:var(--text-muted);line-height:1.6;margin-top:8px}
