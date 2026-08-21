@@ -22,7 +22,7 @@ jobs:
           GIST_FILE: gistfile1.txt
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
         run: |
-          node << 'NODE'
+          node --input-type=module << 'NODE'
           import fs from 'fs';
           import crypto from 'crypto';
           import { chromium } from 'playwright';
