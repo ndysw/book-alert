@@ -17,11 +17,13 @@ jobs:
       - name: Install Playwright
         run: npx playwright install --with-deps chromium
       - name: Scrape public sheet & update Gist
+        continue-on-error: true
         env:
           GIST_ID: 4deaf1efa5724c2365ff81f4964236de
           GIST_FILE: gistfile1.txt
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
         run: |
+          set -x
           node --input-type=module << 'NODE'
           import fs from 'fs';
           import crypto from 'crypto';
