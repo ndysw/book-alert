@@ -15,7 +15,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
       - name: Install deps
-        run: npm init -y >/dev/null 2>&1; npm install playwright@1.60.0
+        run: |
+          npm init -y
+          npm install playwright@1.60.0
+          ls -la
+          ls node_modules | head -20
+          npx playwright --version
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: Scrape public sheet & update Gist
