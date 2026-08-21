@@ -1,0 +1,73 @@
+name: sync-gist (全自动)
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Install Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Scrape public sheet & update Gist
+        env:
+          GIST_ID: 4deaf1efa5724c2365ff81f4964236de
+          GIST_FILE: gistfile1.txt
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+        run: |
+          node << 'NODE'
+          import fs from 'fs';
+          import crypto from 'crypto';
+          import { chromium } from 'playwright';
+          const SHEET = 'https://docs.qq.com/sheet/DRVRKT1JlZW10SWlk?tab=offgyp';
+          const GIST_ID = process.env.GIST_ID;
+          const GIST_FILE = process.env.GIST_FILE;
+          const TOKEN = process.env.GIST_TOKEN;
+          if(!TOKEN){ console.log('GIST_TOKEN 未配置，跳过'); process.exit(0); }
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+          console.log('goto', SHEET);
+          await page.goto(SHEET, { waitUntil: 'networkidle', timeout: 60000 });
+          await page.waitForTimeout(8000);
+          // 提取表格（按返评目录列：A:DDL B:书名 C:交评地址 D:状态自动 E:状态 F:群主 G:名单）
+          const table = await page.evaluate(() => {
+            const sels = ['.sheet-cell','.cell','td','[data-cell]'];
+            let els=[]; for(const s of sels){ els=[...document.querySelectorAll(s)]; if(els.length>80) break; }
+            if(els.length<20) return { cells: [], html: document.body.innerText.slice(0,2000) };
+            const rows=new Map();
+            els.forEach(el=>{ const r=el.getBoundingClientRect(); rows.set((r.top|0)+'_'+(r.left|0), el.innerText.trim()); });
+            const sorted=[...rows.entries()].sort((a,b)=>{const [ay,ax]=a[0].split('_').map(Number),[by,bx]=b[0].split('_').map(Number);return ay-by||ax-bx});
+            let t=[]; let curTop=null,curRow=[]; for(const [k,v] of sorted){const top=Number(k.split('_')[0]); if(curTop===null||Math.abs(top-curTop)<8) curRow.push(v); else{t.push(curRow);curRow=[v]}curTop=top;} if(curRow.length) t.push(curRow);
+            return { table: t.slice(0,60), cells: els.length };
+          });
+          console.log('cells', table.cells, 'rows', table.table?.length);
+          if(!table.table || table.table.length < 3){ console.log('提取失败', table.html); await browser.close(); process.exit(1); }
+          const header = table.table[0];
+          const idx = { title:1, ddl:0, url:2, status:4, host:5, names:6 };
+          const hash=s=>{let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return h.toString(16).slice(0,8)};
+          const books = table.table.slice(1).filter(r=>r[idx.title]&&r[idx.title].trim()).map((r,i)=>{
+            const title=r[idx.title]||''; const url=r[idx.url]||''; const ddl=r[idx.ddl]||'';
+            return { id:'bk_'+hash((url||title).trim()||String(i)), t:title, d:ddl, dt: ddl?new Date(ddl).getTime()||null:null, dr:ddl, u:url||SHEET, h:r[idx.host]||'', n:(r[idx.names]||'').split(/[\n,，、\s]+/).filter(Boolean).filter(s=>s.length<20), sp:r[idx.status]||'' };
+          });
+          await browser.close();
+          console.log('books', books.length);
+          // 读取现有 gist 合并 doneMap 等（保留）
+          const prevRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, { headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/vnd.github+json' } });
+          const prev = await prevRes.json();
+          let prevData = {};
+          try{ prevData = JSON.parse(prev.files[GIST_FILE].content); }catch{}
+          const out = { updatedAt: new Date().toISOString(), source: SHEET, books, doneMap: prevData.doneMap||{}, pendingMap: prevData.pendingMap||{}, groupsMap: prevData.groupsMap||{}, missingPlatforms: prevData.missingPlatforms||{} };
+          const patch = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+            method: 'PATCH',
+            headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(out, null, 2) } } })
+          });
+          console.log('gist patch', patch.status, await patch.text().then(t=>t.slice(0,500)));
+          NODE

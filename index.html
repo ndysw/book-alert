@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>返评提醒 · DDL 催促查询</title>
+<style>
+:root{
+  --bg-base:#0b0f19;
+  --bg-card:rgba(18,24,38,.88);
+  --bg-card-hover:rgba(28,38,58,.96);
+  --border-color:rgba(255,255,255,.08);
+  --border-glow:rgba(59,130,246,.5);
+  --text-primary:#f8fafc;
+  --text-secondary:#94a3b8;
+  --text-muted:#64748b;
+  --color-danger:#f43f5e;
+  --color-danger-bg:rgba(244,63,94,.12);
+  --color-warning:#f59e0b;
+  --color-warning-bg:rgba(245,158,11,.12);
+  --color-success:#10b981;
+  --color-success-bg:rgba(16,185,129,.12);
+  --color-info:#3b82f6;
+  --color-info-bg:rgba(59,130,246,.12);
+  --radius-sm:6px; --radius-md:10px; --radius-lg:16px;
+  --font-main:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--font-main);background-color:var(--bg-base);color:var(--text-primary);
+  min-height:100vh;display:flex;flex-direction:column;line-height:1.5;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(circle at 15% 15%,rgba(59,130,246,.08) 0%,transparent 40%),radial-gradient(circle at 85% 85%,rgba(244,63,94,.06) 0%,transparent 40%);
+  background-attachment:fixed;
+}
+header{background:rgba(11,15,25,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--border-color);position:sticky;top:0;z-index:100;padding:16px 24px}
+.header-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-logo{width:42px;height:42px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 12px rgba(59,130,246,.3);flex:none}
+.brand-text h1{font-size:1.25rem;font-weight:700;letter-spacing:.5px}
+.brand-text p{font-size:.78rem;color:var(--text-secondary)}
+.brand-text p .src-link{color:var(--color-info);text-decoration:none;border-bottom:1px dashed rgba(59,130,246,.4)}
+.search-box{position:relative}
+.search-box input{background:var(--bg-card);border:1px solid var(--border-color);color:var(--text-primary);padding:10px 16px 10px 38px;border-radius:var(--radius-md);font-size:.85rem;outline:none;width:300px;transition:border-color .2s}
+.search-box input:focus{border-color:var(--color-info)}
+.search-box::before{content:"🔍";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:.85rem;opacity:.6}
+.stats-banner{max-width:1400px;margin:20px auto 0;padding:0 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;width:100%}
+.stat-box{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);padding:16px 20px;display:flex;flex-direction:column;gap:6px;backdrop-filter:blur(8px)}
+.stat-box.danger{border-left:4px solid var(--color-danger)}
+.stat-box.warning{border-left:4px solid var(--color-warning)}
+.stat-box.info{border-left:4px solid var(--color-info)}
+.stat-box.success{border-left:4px solid var(--color-success)}
+.stat-title{font-size:.8rem;color:var(--text-secondary);font-weight:500}
+.stat-value{font-size:1.6rem;font-weight:700;display:flex;align-items:baseline;gap:4px}
+.stat-value small{font-size:.85rem;font-weight:400;color:var(--text-muted)}
+.filter-nav{max-width:1400px;margin:20px auto 0;padding:0 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;width:100%}
+.tab-group{display:flex;background:rgba(255,255,255,.04);border:1px solid var(--border-color);border-radius:var(--radius-md);padding:4px;gap:4px;flex-wrap:wrap}
+.tab-btn{background:transparent;border:none;color:var(--text-secondary);padding:8px 16px;font-size:.85rem;font-weight:500;border-radius:var(--radius-sm);cursor:pointer;transition:all .2s ease;white-space:nowrap}
+.tab-btn:hover{color:var(--text-primary);background:rgba(255,255,255,.06)}
+.tab-btn.active{background:var(--color-info);color:#fff;box-shadow:0 2px 8px rgba(59,130,246,.35)}
+.tab-btn .cnt{font-size:.72rem;opacity:.75;margin-left:2px}
+main{max-width:1400px;margin:20px auto 40px;padding:0 24px;width:100%;flex:1}
+.grid-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:20px}
+.card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);padding:20px;display:flex;flex-direction:column;gap:14px;backdrop-filter:blur(8px);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;position:relative}
+.card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.15);background:var(--bg-card-hover);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.card.status-danger{border-top:3px solid var(--color-danger)}
+.card.status-urgent{border-top:3px solid #f43f5e}
+.card.status-warning{border-top:3px solid var(--color-warning)}
+.card.status-normal{border-top:3px solid var(--color-info)}
+.card.status-done{border-top:3px solid var(--color-success)}
+.card.status-muted{border-top:3px solid #475569}
+.card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.card-title-wrap h2{font-size:1.05rem;font-weight:700;color:var(--text-primary);line-height:1.4}
+.card-meta{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:.75rem;color:var(--text-muted);flex-wrap:wrap}
+.card-meta .sep{opacity:.4}
+.card-meta .ddl-detail{font-weight:600}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:var(--radius-sm);font-size:.75rem;font-weight:600;white-space:nowrap;flex:none}
+.badge-danger{background:var(--color-danger-bg);color:var(--color-danger);border:1px solid rgba(244,63,94,.25)}
+.badge-urgent{background:rgba(244,63,94,.16);color:#fda4af;border:1px solid rgba(244,63,94,.35)}
+.badge-warning{background:var(--color-warning-bg);color:var(--color-warning);border:1px solid rgba(245,158,11,.25)}
+.badge-normal{background:var(--color-info-bg);color:var(--color-info);border:1px solid rgba(59,130,246,.25)}
+.badge-muted{background:rgba(100,116,139,.12);color:#94a3b8;border:1px solid rgba(100,116,139,.25)}
+.phase-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:.7rem;line-height:1.4;background:rgba(255,255,255,.05);color:var(--text-secondary);border:1px solid var(--border-color)}
+.names-section{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.05);border-radius:var(--radius-md);padding:14px;display:flex;flex-direction:column;gap:10px;font-size:.8rem}
+.names-row{display:flex;align-items:flex-start;gap:8px;line-height:1.5}
+.names-label{font-weight:600;min-width:88px;display:flex;align-items:center;gap:4px;color:#fb7185}
+.names-tags{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.tag-pill{padding:2px 8px;border-radius:4px;font-size:.75rem;line-height:1.4}
+.tag-remind{background:rgba(244,63,94,.14);color:#fda4af;border:1px solid rgba(244,63,94,.3)}
+.tag-done{background:rgba(16,185,129,.14);color:#6ee7b7;border:1px solid rgba(16,185,129,.35);text-decoration:none}
+.tag-pill .g-name{display:inline-block;margin-left:5px;padding:0 4px;border-radius:3px;border:1px solid;font-size:.68rem;font-style:normal;vertical-align:middle}
+.tag-pill .miss-p{display:inline-block;margin-left:5px;padding:0 4px;border-radius:3px;background:rgba(255,159,28,.18);color:#fbbf24;border:1px solid rgba(255,159,28,.45);font-size:.68rem;font-weight:600;font-style:normal;vertical-align:middle;cursor:help}
+.empty-hint{color:var(--text-muted);font-style:italic}
+.card-actions{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;font-size:.8rem;font-weight:600;border-radius:var(--radius-sm);cursor:pointer;text-decoration:none;transition:all .2s ease;border:1px solid transparent;flex:1}
+.btn-copy{background:rgba(244,63,94,.15);color:#fecdd3;border-color:rgba(244,63,94,.3)}
+.btn-copy:hover{background:rgba(244,63,94,.25);color:#fff;border-color:var(--color-danger)}
+.btn-link{background:rgba(255,255,255,.05);color:var(--text-secondary);border-color:var(--border-color);flex:0 0 auto}
+.btn-link:hover{background:rgba(255,255,255,.1);color:var(--text-primary)}
+.btn-disabled{opacity:.55;cursor:default;flex:1}
+.toast{position:fixed;bottom:30px;right:30px;background:#1e293b;color:#fff;padding:12px 20px;border-radius:var(--radius-md);font-size:.85rem;box-shadow:0 8px 24px rgba(0,0,0,.5);border:1px solid var(--border-color);z-index:1000;opacity:0;transform:translateY(20px);transition:opacity .3s ease,transform .3s ease;pointer-events:none;max-width:80vw}
+.toast.show{opacity:1;transform:translateY(0)}
+footer{border-top:1px solid var(--border-color);padding:20px;text-align:center;font-size:.75rem;color:var(--text-muted);margin-top:auto}
+footer a{color:var(--color-info);text-decoration:none}
+.empty-state{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text-muted)}
+.empty-state .big{font-size:2.2rem;margin-bottom:10px}
+@media (max-width:768px){
+  .grid-container{grid-template-columns:1fr}
+  .search-box{width:100%}
+  .search-box input{width:100%}
+  .filter-nav{flex-direction:column;align-items:stretch}
+  .tab-group{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}
+  .stats-banner{grid-template-columns:repeat(2,1fr);padding:0 16px}
+  main,header{padding-left:16px;padding-right:16px}
+}
+.tag-link{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.tag-link:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);z-index:900;display:flex;align-items:flex-start;justify-content:center;padding:60px 16px 40px;overflow-y:auto}
+.modal-overlay.hidden{display:none}
+.modal{background:var(--bg-card);border:1px solid rgba(255,255,255,.12);border-radius:var(--radius-lg);width:100%;max-width:640px;box-shadow:0 24px 60px rgba(0,0,0,.5);overflow:hidden}
+.modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--border-color)}
+.modal-header h3{font-size:1.05rem;font-weight:700}
+.modal-close{background:rgba(255,255,255,.06);border:1px solid var(--border-color);color:var(--text-secondary);width:30px;height:30px;border-radius:var(--radius-sm);cursor:pointer;font-size:.9rem;line-height:1}
+.modal-close:hover{background:rgba(255,255,255,.12);color:var(--text-primary)}
+.modal-body{padding:18px 22px;display:flex;flex-direction:column;gap:14px}
+.stats-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat-mini{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06);border-radius:var(--radius-md);padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.stat-mini.danger{border-left:4px solid var(--color-danger)}
+.stat-mini.warning{border-left:4px solid var(--color-warning)}
+.stat-mini .v{font-size:1.35rem;font-weight:700}
+.stat-mini .v small{font-size:.8rem;font-weight:400;color:var(--text-muted)}
+.stat-mini .l{font-size:.72rem;color:var(--text-secondary)}
+.range-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.8rem;color:var(--text-secondary)}
+.range-row input[type=date]{background:var(--bg-base);border:1px solid var(--border-color);color:var(--text-primary);padding:7px 10px;border-radius:var(--radius-sm);font-size:.8rem;outline:none}
+.range-row input[type=date]:focus{border-color:var(--color-info)}
+.range-row .range-hint{margin-left:auto;font-size:.7rem;color:var(--text-muted)}
+.btn-query{flex:0 0 auto;background:rgba(59,130,246,.15);color:#93c5fd;border-color:rgba(59,130,246,.35);padding:7px 14px}
+.btn-query:hover{background:rgba(59,130,246,.25);color:#fff;border-color:var(--color-info)}
+.stats-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.stats-table th{text-align:left;padding:8px 10px;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border-color);font-size:.72rem;letter-spacing:.3px}
+.stats-table td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle}
+.stats-table tr:hover td{background:rgba(255,255,255,.03)}
+.stats-table .days{font-weight:700;color:#fda4af;text-align:right}
+.stats-table .ddl-cell{color:var(--text-muted);white-space:nowrap}
+.stats-table .title-cell{max-width:260px}
+.stats-table .title-cell .bname{display:block;font-weight:600;color:var(--text-primary)}
+.stats-table .title-cell .bmeta{display:block;font-size:.68rem;color:var(--text-muted)}
+.stats-table .status-chip{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.68rem;font-weight:600;white-space:nowrap}
+.status-chip.pending{background:rgba(244,63,94,.14);color:#fda4af;border:1px solid rgba(244,63,94,.3)}
+.status-chip.partial{background:rgba(245,158,11,.14);color:#fbbf24;border:1px solid rgba(245,158,11,.35)}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.82rem;color:var(--text-secondary)}
+.modal-footer .total{font-weight:700;color:var(--text-primary)}
+.modal-footer .total b{color:#fda4af}
+.modal-empty{text-align:center;padding:30px 10px;color:var(--text-muted);font-size:.82rem}
+.remind-toolbar{display:flex;gap:10px;flex-wrap:wrap}
+.btn-link-small{flex:0 0 auto;background:rgba(255,255,255,.05);color:var(--text-secondary);border-color:var(--border-color);padding:7px 14px}
+.btn-link-small:hover{background:rgba(255,255,255,.1);color:var(--text-primary)}
+.remind-groups{display:flex;flex-direction:column;gap:12px;max-height:56vh;overflow-y:auto;padding-right:4px}
+.remind-group{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06);border-radius:var(--radius-md);padding:12px 14px}
+.remind-group .rg-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.remind-group .rg-name{font-weight:700;font-size:.9rem}
+.remind-group .rg-count{font-size:.72rem;color:var(--text-muted);margin-left:auto}
+.remind-group .rg-members{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.remind-group .rg-members .tag-pill{cursor:default}
+.remind-group .rg-none{color:var(--text-muted);font-size:.78rem;font-style:italic;margin-bottom:10px}
+.remind-group .btn-copy{flex:0 0 auto;font-size:.75rem;padding:6px 12px}
+.rg-preview{background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.05);border-radius:var(--radius-sm);padding:8px 12px;margin-top:8px;font-size:.73rem;color:var(--text-secondary);white-space:pre-wrap;word-break:break-all;display:none;line-height:1.6}
+.btn-copy:focus + .rg-preview,.rg-preview.show{display:block}
+
+.data-bar{max-width:1400px;margin:12px auto 0;padding:0 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:100%;font-size:.78rem;color:var(--text-secondary)}
+.data-bar .dot{width:8px;height:8px;border-radius:50%;background:var(--color-success);box-shadow:0 0 8px rgba(16,185,129,.6);animation:pulse 2s infinite}
+.data-bar .dot.off{background:#64748b;box-shadow:none;animation:none}
+.data-bar .dot.loading{background:#f59e0b;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.data-bar b{color:var(--text-primary);font-weight:600}
+.btn-refresh{padding:6px 12px;font-size:.78rem;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:rgba(255,255,255,.06);color:var(--text-secondary);cursor:pointer;transition:all .2s}
+.btn-refresh:hover{background:rgba(59,130,246,.15);color:#93c5fd;border-color:rgba(59,130,246,.35)}
+.btn-refresh:disabled{opacity:.5;cursor:wait}
+.auto-hint{margin-left:auto;font-size:.72rem;color:var(--text-muted)}
+@media(max-width:768px){.data-bar{padding:0 16px}.auto-hint{margin-left:0;width:100%}}
+
+
+.btn-gear{width:36px;height:36px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:rgba(255,255,255,.06);color:var(--text-secondary);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex:none}
+.btn-gear:hover{background:rgba(59,130,246,.15);color:#93c5fd}
+.settings-panel{display:flex;flex-direction:column;gap:14px}
+.settings-panel label{font-size:.82rem;color:var(--text-secondary);font-weight:600}
+.settings-panel input,.settings-panel select{width:100%;background:var(--bg-base);border:1px solid var(--border-color);color:var(--text-primary);padding:9px 12px;border-radius:var(--radius-sm);font-size:.82rem;outline:none}
+.settings-panel input:focus,.settings-panel select:focus{border-color:var(--color-info)}
+.settings-panel .hint{font-size:.72rem;color:var(--text-muted);line-height:1.6}
+.settings-panel .row{display:flex;gap:10px}
+.settings-panel .row .btn{flex:1}
+
+
+.fab-sync{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:800;background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;border:none;border-radius:999px;padding:14px 22px;font-size:.9rem;font-weight:700;box-shadow:0 8px 24px rgba(59,130,246,.4);cursor:pointer;display:flex;align-items:center;gap:8px}
+.fab-sync:active{transform:translateX(-50%) scale(.97)}
+.sync-modal textarea{width:100%;background:var(--bg-base);border:1px solid var(--border-color);color:var(--text-primary);padding:10px 12px;border-radius:8px;font-size:.78rem;outline:none;resize:vertical}
+.sync-modal .hint{font-size:.72rem;color:var(--text-muted);line-height:1.6;margin-top:8px}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-logo">📚</div>
+      <div class="brand-text">
+        <h1>返评提醒 · DDL 催促查询</h1>
+        <p>数据源：<a class="src-link" href="https://docs.qq.com/sheet/DRVRKT1JlZW10SWlk?tab=offgyp（已托管到 Gist）" target="_blank">自助返评总表 · 返评目录</a> ｜ 严格按总表单元格同步</p>
+      </div>
+    </div>
+    <button class="btn-gear" onclick="openSettings()" title="数据源设置（手机部署必看）">⚙️</button>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="搜索书名 / 书友名 / 群主 / 阶段..." oninput="onSearchChange()">
+    </div>
+  </div>
+</header>
+
+<div class="stats-banner">
+  <div class="stat-box danger">
+    <span class="stat-title">🚨 已逾期书目</span>
+    <span class="stat-value" id="statOverdue">0 <small>本</small></span>
+  </div>
+  <div class="stat-box warning">
+    <span class="stat-title">⏰ 今日到期</span>
+    <span class="stat-value" id="statToday">0 <small>本</small></span>
+  </div>
+  <div class="stat-box info">
+    <span class="stat-title">👥 待提醒总人次</span>
+    <span class="stat-value" id="statRemind">0 <small>人次</small></span>
+  </div>
+  <div class="stat-box success">
+    <span class="stat-title">📖 交评中书目</span>
+    <span class="stat-value" id="statActive">0 <small>本</small></span>
+  </div>
+</div>
+
+
+<div class="data-bar" id="dataBar">
+  <span class="dot" id="liveDot" title="自动刷新状态"></span>
+  <span>数据更新：<b id="updateTime">加载中...</b></span>
+  <span id="dataSource" style="opacity:.6"></span>
+  <button class="btn-refresh" id="refreshBtn" onclick="manualRefresh()">🔄 立即刷新</button>
+  <span class="auto-hint" id="autoHint">每 60s 自动刷新 · 切回页面自动更新 · <span id="countdown">60s</span></span>
+</div>
+
+<div class="filter-nav">
+  <div class="tab-group" id="tabGroup">
+    <button class="tab-btn active" data-f="all" onclick="setFilter('all', this)">全部</button>
+    <button class="tab-btn" data-f="overdue" onclick="setFilter('overdue', this)">已逾期</button>
+    <button class="tab-btn" data-f="today" onclick="setFilter('today', this)">今日到期</button>
+    <button class="tab-btn" data-f="upcoming" onclick="setFilter('upcoming', this)">即将到期</button>
+    <button class="tab-btn" data-f="active" onclick="setFilter('active', this)">交评中</button>
+    <button class="tab-btn" data-f="pending" onclick="setFilter('pending', this)">筹备中</button>
+  </div>
+</div>
+
+<main>
+  <div class="grid-container" id="booksGrid"></div>
+</main>
+
+<footer>
+  返评提醒 · 书评 DDL 催促查询工具 ｜ 数据严格来源于「自助返评总表」返评目录 ｜ <a href="https://docs.qq.com/sheet/DRVRKT1JlZW10SWlk?tab=offgyp" target="_blank">打开总表</a>
+</footer>
+<button class="fab-sync" onclick="openSync()" title="一键同步最新表格，无需传文件">📲 一键同步</button>
+
+
+<div class="modal-overlay hidden" id="settingsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>⚙️ 数据源设置 · 手机部署</h3>
+      <button class="modal-close" onclick="closeSettings()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-panel">
+        <div>
+          <label>远程 JSON 地址（支持 file:// 本地打开）</label>
+          <input type="url" id="cfgUrl" placeholder="https://api.jsonbin.io/v3/b/xxx 或 https://你的worker.workers.dev/data 或留空用 data/books.json">
+          <div class="hint">
+            优先级：<code>?src=URL</code> &gt; 此处保存 &gt; 默认 <code>data/books.json</code><br>
+            手机 <code>file://</code> 打开时，必须填远程地址（本地相对路径跨域失败）。推荐：
+            <b>① JSONBin</b> / <b>② GitHub Gist raw</b> / <b>③ Cloudflare Worker</b><br>
+            留空则尝试 <code>data/books.json</code>（需 http 服务，如 GitHub Pages）。
+          </div>
+        </div>
+        <div>
+          <label>自动刷新间隔</label>
+          <select id="cfgInterval">
+            <option value="30000">30 秒</option>
+            <option value="60000">60 秒</option>
+            <option value="120000">120 秒</option>
+            <option value="300000">5 分钟</option>
+          </select>
+        </div>
+        <div class="row">
+          <button class="btn btn-copy" onclick="testDataUrl()">🔍 测试连接</button>
+          <button class="btn btn-link" onclick="saveSettings()">💾 保存并刷新</button>
+        </div>
+        <div id="cfgTestResult" class="hint"></div>
+        <hr style="border:none;border-top:1px solid var(--border-color);margin:4px 0">
+        <div>
+          <label>快捷操作（纯手机可用）</label>
+          <div class="row" style="flex-wrap:wrap">
+            <a class="btn btn-link" href="phone-sync.html" target="_blank">📱 打开手机一键同步页</a>
+            <button class="btn btn-link-small" onclick="copySettingsLink()">🔗 复制带参分享链接</button>
+          </div>
+          <div class="hint">分享链接形如 <code>index.html?src=https://xxx/json</code>，对方打开自动使用该源，无需设置。</div>
+        </div>
+        <div>
+          <label>本地粘贴 JSON（离线应急）</label>
+          <textarea id="cfgPaste" rows="4" placeholder="粘贴完整的 data/books.json 内容，点下方按钮直接加载（不经过网络）" style="width:100%;background:var(--bg-base);border:1px solid var(--border-color);color:var(--text-primary);padding:9px 12px;border-radius:var(--radius-sm);font-size:.72rem;outline:none;resize:vertical"></textarea>
+          <button class="btn btn-link-small" style="margin-top:8px" onclick="applyPastedJson()">📥 加载粘贴的 JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-overlay hidden" id="syncModal">
+  <div class="modal sync-modal">
+    <div class="modal-header">
+      <h3>📲 一键同步（小白专用）</h3>
+      <button class="modal-close" onclick="closeSync()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="hint" style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);padding:10px;border-radius:8px">
+        <b>改完总表后，2 步完成同步，无需传文件：</b><br>
+        ① 在总表页点书签 <code>同步返评</code>（自动复制）<br>
+        ② 回本页点 <b>粘贴并同步</b> → 60 秒内全员更新<br>
+        <span style="color:var(--text-muted)">点下方大按钮一键复制，无需长按蓝框</span>
+      </div>
+      <div style="margin-top:12px;border:1px solid var(--border-color);border-radius:8px;padding:10px;background:rgba(255,255,255,.03)"><label style="font-size:.82rem;color:var(--text-secondary);font-weight:600;margin-top:8px;display:block">书签代码（已自动生成，点上方按钮复制）</label>
+      <a id="syncBookmarkLink" href="#" style="display:block;background:var(--bg-base);border:1px dashed var(--color-info);padding:14px;border-radius:8px;font-size:.82rem;font-weight:600;color:var(--color-info);text-align:center;text-decoration:none;word-break:break-all">📑 👆 长按此蓝框 → 添加到书签</a>
+      <button class="btn" style="margin-top:10px;width:100%;background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;border:none;padding:14px;font-size:.9rem;font-weight:700;box-shadow:0 6px 16px rgba(59,130,246,.35)" onclick="copyBookmark()">📋 第1步：点此复制书签代码</button>
+      <div class="hint" style="text-align:center;margin-top:6px">复制后去总表页添加书签，终身可用</div>
+      <div id="syncBookmark" style="display:none"></div>
+      <div style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);padding:10px;border-radius:8px;margin-top:12px">
+      <b>已设全自动：总表设公开后云端每 5 分钟同步到 Gist，H5 自动轮询：</b><br>
+      <code style="word-break:break-all;font-size:.72rem">https://docs.qq.com/sheet/DRVRKT1JlZW10SWlk?tab=offgyp</code><br>
+      <a href="https://docs.qq.com/sheet/DRVRKT1JlZW10SWlk?tab=offgyp" target="_blank" class="btn btn-link" style="margin-top:8px;display:inline-flex">🔗 打开总表</a>
+    </div></div>
+      <label style="font-size:.82rem;color:var(--text-secondary);font-weight:600;margin-top:12px;display:block">已复制的表格内容（粘贴到此）</label>
+      <button class="btn btn-link" style="width:100%;margin-bottom:8px" onclick="pasteFromClipboard()">📋 从剪贴板粘贴（点一下）</button>
+      <textarea id="syncPaste" rows="4" placeholder='去总表长按选中全部→复制→回此页粘贴，或点书签自动复制后粘贴'></textarea>
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button class="btn btn-copy" style="flex:1" onclick="doSyncPush()">✅ 粘贴后点此同步</button>
+        <button class="btn btn-link" style="flex:1" onclick="closeSync()">取消</button>
+      </div>
+      <div id="syncLog" class="hint" style="white-space:pre-wrap;max-height:120px;overflow:auto;margin-top:10px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制催办文案到剪贴板！</div>
+
+<div class="modal-overlay hidden" id="statsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="statsTitle">逾期统计</h3>
+      <button class="modal-close" onclick="closeStats()" title="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="stats-summary" id="statsSummary"></div>
+      <div class="range-row">
+        <span>区间：</span>
+        <input type="date" id="rangeStart">
+        <span>至</span>
+        <input type="date" id="rangeEnd">
+        <button class="btn btn-query" onclick="renderStats()">🔄 重新查询</button>
+        <span class="range-hint">仅统计截稿日落在此区间且至今未交的书</span>
+      </div>
+      <table class="stats-table">
+        <thead>
+          <tr><th>书名</th><th>截稿日</th><th>状态</th><th style="text-align:right">逾期天数</th></tr>
+        </thead>
+        <tbody id="statsBody"></tbody>
+      </table>
+    </div>
+    <div class="modal-footer">
+      <span id="statsFooter">—</span>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="remindModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="remindTitle">按群复制催办通知</h3>
+      <button class="modal-close" onclick="closeRemindCopy()" title="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="remind-toolbar">
+        <button class="btn btn-copy" onclick="copyReminderByGroup('', this)">📋 复制全部（${''}人）</button>
+        <button class="btn btn-link-small" onclick="copyRawText(this)">📄 复制群主名单原文</button>
+      </div>
+      <div id="remindGroups" class="remind-groups"></div>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="embedded-data">{"updatedAt":"2026-08-21T04:16:54.230Z","source":"https://docs.qq.com/sheet/DRVRKT1JlZW10SWlk?tab=offgyp","books":[{"id":"bk_e89f84d0","t":"管理体重","d":"2026-08-08","dt":1786204799000,"dr":"8月8日","u":"https://docs.qq.com/sheet/DUXdOVkprYk1rbXZY?tab=BB08J2","sa":"A已逾期","sp":"A返评中","h":"宝藏宝","n":["仪彤来读书","懒懒少女"]},{"id":"bk_685a7f0a","t":"理解规则：巧用博弈策略实现工作和生活的成功","d":"2026-08-09","dt":1786291199000,"dr":"8月9日","u":"https://docs.qq.com/sheet/DRW5nV0h0cENFaHRo?tab=BB08J2","sa":"A已逾期","sp":"A返评中","h":"西西","n":["仪彤来读书"]},{"id":"bk_06edef43","t":"穿越AI时代的36个思维工具","d":"2026-08-09","dt":1786291199000,"dr":"8月9日","u":"https://docs.qq.com/sheet/DUWhKZUZvaHpHRnBY?tab=BB08J2","sa":"A已逾期","sp":"A返评中","h":"宝藏宝","n":["仪彤来读书"]},{"id":"bk_64ac2c48","t":"小麦的田野","d":"2026-08-10","dt":1786377599000,"dr":"8月10日","u":"https://docs.qq.com/sheet/DRXhXaFdTS2R5QkZW?tab=BB08J2","sa":"A已逾期","sp":"A返评中","h":"西西","n":["书畅开心","硕爸","清清在读书","woaiasm","小芦的读书日记","水瓶座的煦妈","向上生长","梅筱成长","书畅开心","艾佳陪你读书","尘世间观書","小烨读书育儿","陌染读书","女也之书","woaiasm","小阿文成长路"]},{"id":"bk_248b3492","t":"一品芝麻狐","d":"2026-08-12","dt":1786550399000,"dr":"8月12日","u":"https://docs.qq.com/sheet/DUXFPbUVuY1R2bHND?tab=BB08J2","sa":"A已逾期","sp":"A返评中","h":"宝藏宝","n":["在看书的樱樱","读来读往","那牧","申岚","玄月","香竹在读书","小Y无害","叶天穗","搞钱吞金兽","书畅开心","下一个夏天","椿萱读书呀","森林大海","光影记漫读"]},{"id":"bk_c310951d","t":"奥威尔的缅甸岁月","d":"2026-08-13","dt":1786636799000,"dr":"8月13日","u":"https://docs.qq.com/sheet/DRUpqT0RPdEpXZHFw?tab=BB08J2","sa":"A已逾期","sp":"A返评中","h":"宝藏宝","n":["小菊读书","袁方酱"]},{"id":"bk_4824393a","t":"生成式管理","d":"2026-08-14","dt":1786723199000,"dr":"8月14日","u":"https://docs.qq.com/sheet/DRWhyS0FWQ01xd1dI?tab=BB08J2","sa":"A已逾期","sp":"C筛选中","h":"西西","n":["香竹在读书","商牧读书","读来读往","woaiasm","盛平成长记","woaiasm","1106837694","墨墨在成长","仪彤来读书","BY兄弟👬","那牧","书中自有颜如玉","硕爸","一念书房","小松鼠爱读书","不乖的女孩","渔樵耕读","DD","小狗尼帕"]},{"id":"bk_8aa4f6b2","t":"体检做完，然后呢？","d":"2026-08-15","dt":1786809599000,"dr":"8月15日","u":"https://docs.qq.com/sheet/DQUZERUVyUmFMTk5W?tab=BB08J2","sa":"A已逾期","sp":"A返评中","h":"宝藏宝","n":["仪彤来读书"]},{"id":"bk_c08585ca","t":"大侦探福尔摩吃","d":"2026-08-15","dt":1786809599000,"dr":"8月15日","u":"https://docs.qq.com/sheet/DUXZmcGVIZXpMd0Z2?tab=BB08J2","sa":"A已逾期","sp":"A返评中","h":"宝藏宝","n":["Ada与书","Anni_dby","cookies1314","二狗的推理书单","六月爱读书","清清在读书","硕爸","一芥一痕一稻叶","一言爱分享","卓橙阅成长"]},{"id":"bk_44610ff6","t":"看世界学英语","d":"2026-08-16","dt":1786895999000,"dr":"8月16日","u":"https://docs.qq.com/sheet/DUVRxTE5Pc0FXU3FB?tab=BB08J2","sa":"A已逾期","sp":"A返评中","h":"宝藏宝","n":["锦言悦读"]},{"id":"bk_b72d8733","t":"事故契约","d":"2026-08-18","dt":1787068799000,"dr":"8月18日","u":"https://docs.qq.com/sheet/DUVZQQk1ORmtPS1VM?tab=BB08J2","sa":"B已到期","sp":"C筛选中","h":"宝藏宝","n":["下一个夏天","申岚","可爱兔的阅读书吧","洛栩","运河风尚","BY兄弟👬","昕灵读书","禅王","袁方酱","木子山房","秋白陆的读书分享","张张没书不行","读来读往","镜辞"]},{"id":"bk_b34fe408","t":"春歌","d":"2026-08-18","dt":1787068799000,"dr":"8月18日","u":"https://docs.qq.com/sheet/DRW5HRVVtS2pJTXZD?tab=BB08J2","sa":"B已到期","sp":"C筛选中","h":"宝藏宝","n":["咩咩羊读书","下一个夏天","逢野","艾佳陪你读书","半日书闲","成为","运河风尚","女也之书","木子山房","不想努力","章鱼哥","漫步秋叶的悦读时光","琴南的阅读记录库"]},{"id":"bk_78f5a386","t":"看遍中国博物馆","d":"2026-08-18","dt":1787068799000,"dr":"8月18日","u":"https://docs.qq.com/sheet/DUXZpZGRPT3FubkRy?tab=BB08J2","sa":"B已到期","sp":"A返评中","h":"宝藏宝","n":["翻书见己","那牧","天使读书","多瑙河读书","伯虎读书"]},{"id":"bk_5b960c56","t":"中国神话","d":"2026-08-18","dt":1787068799000,"dr":"8月18日","u":"https://docs.qq.com/sheet/DUXBzc2ZVdGRjQkZQ?tab=BB08J2","sa":"B已到期","sp":"A返评中","h":"宝藏宝","n":["那牧","喵喵读书","清清在读书","锦言悦读","Anni_dby","fulinlei","森林大海","cherrycherry","小煦读书","阿明新计划"]},{"id":"bk_31ad427f","t":"青少年心理危机预防与干预","d":"2026-08-18","dt":1787068799000,"dr":"8月18日","u":"https://docs.qq.com/sheet/DUU1QUnpQRkVUeEZL?tab=BB08J2","sa":"B已到期","sp":"A返评中","h":"宝藏宝","n":["悦己与书","叶天穗","爱笑的落微","渔樵耕读"]},{"id":"bk_4f0bb702","t":"大学生职业发展元能力培养手册","d":"2026-08-18","dt":1787068799000,"dr":"8月18日","u":"https://docs.qq.com/sheet/DUWJIT3JmSW5FbkFw?tab=BB08J2","sa":"B已到期","sp":"A返评中","h":"宝藏宝","n":["悦己与书","叶天穗"]},{"id":"bk_bdd1ea90","t":"动机心理学","d":"2026-08-19","dt":1787155199000,"dr":"8月19日","u":"https://docs.qq.com/sheet/DUVpZU1BuaXVremJa?tab=BB08J2","sa":"C请关注，即将逾期","sp":"A返评中","h":"宝藏宝","n":["阿明新计划","不读书的阿杜","独一无二的Amyle","涟漪说","木子山房","钱飞君书影时光","小阿文成长路","章鱼哥","朱利安国王","BY兄弟👬","小煦读书","初来乍到","艾佳陪你读书","爱笑的落薇","大羽的书架","多瑙河读书","锦言悦读","老付好读书","南南的书斋","女也之书","十一的书房","拾光书物铺","肆意","薇姐读书","运河风尚","在看书的樱樱"]},{"id":"bk_6fdb5503","t":"一定要不停记录自己","d":"2026-08-19","dt":1787155199000,"dr":"8月19日","u":"https://docs.qq.com/sheet/DUVhybGVyUHFuTE5X?tab=BB08J2","sa":"C请关注，即将逾期","sp":"A返评中","h":"宝藏宝","n":["清风暖阳 书香四溢","锦言悦读","路漫漫","艾佳陪你读书","晨星","洁洁读书","安言","六个包子（勿连赞）","小煦读书","梓韵读书","椿萱读书呀","钱飞君书影时光","紫竹读行记","梨离读书","微笑自律成长"]},{"id":"bk_55710096","t":"杀死一只知更鸟（百年诞辰）","d":"2026-08-19","dt":1787155199000,"dr":"8月19日","u":"https://docs.qq.com/sheet/DUU9iSE5oeXFub1ZH?tab=BB08J2","sa":"C请关注，即将逾期","sp":"A返评中","h":"宝藏宝","n":["禹天玥","森林大海","fulinlei","申岚","在看书的樱樱","衍溢","书欣书屋","不读书的阿杜","蛋仔的书房","许许读书","独一无二的Amyle","梦影书语"]},{"id":"bk_8a318bff","t":"刘心武评点金瓶梅","d":"2026-08-19","dt":1787155199000,"dr":"8月19日","u":"https://docs.qq.com/sheet/DUVNDRWpvUXBCcVZa?tab=BB08J2","sa":"C请关注，即将逾期","sp":"A返评中","h":"宝藏宝","n":["伯虎读书","文史行者","徐老师读书观影","许许读书","杨小亭读书"]},{"id":"bk_3290eed4","t":"哈里发和阿萨辛：法蒂玛王朝的衰亡","d":"2026-08-19","dt":1787155199000,"dr":"8月19日","u":"https://docs.qq.com/sheet/DUXBNSnJTQmtsdmt5?tab=BB08J2","sa":"C请关注，即将逾期","sp":"A返评中","h":"宝藏宝","n":["香竹在读书","许许读书","Anni_dby","光影记漫读","斜阳叶书影吧","不读书的阿杜","读来读往","昕灵读书","锦言悦读","硕爸","多瑙河读书","申岚","叶天穗","BY兄弟👬","想做个看書的好孩子","梨离读书","渔樵耕读","搞钱吞金兽","不想努力"]},{"id":"bk_365566ca","t":"永恒之城罗马","d":"2026-08-19","dt":1787155199000,"dr":"8月19日","u":"https://docs.qq.com/sheet/DUWRYR0Z6S1RnV3BW?tab=BB08J2","sa":"C请关注，即将逾期","sp":"A返评中","h":"宝藏宝","n":["章鱼哥","那牧","想做个看書的好孩子","fulinlei","荏苒的书影抒黔","伯虎读书","梦影书语","拾光书物铺","凌晨书语"]},{"id":"bk_14ebcedf","t":"你越淡 事越顺","d":"2026-08-19","dt":1787155199000,"dr":"8月19日","u":"https://docs.qq.com/sheet/DUXZjY2NPbXNSekFT?tab=BB08J2","sa":"C请关注，即将逾期","sp":"A返评中","h":"宝藏宝","n":["月月在读书","江小江","尘世间观書","手可摘星辰","紫竹读行记","香竹在读书","椿萱读书呀","woaiasm"]},{"id":"bk_8f9a6bd3","t":"思维导图","d":"2026-08-19","dt":1787155199000,"dr":"8月19日","u":"https://docs.qq.com/sheet/DRWxhRnBHQnB6SmFZ?tab=BB08J2","sa":"C请关注，即将逾期","sp":"A返评中","h":"宝藏宝","n":[]},{"id":"bk_c580fac6","t":"方寸经典 20选2-3","d":"2026-08-20","dt":1787241599000,"dr":"8月20日","u":"https://docs.qq.com/sheet/DUW5UeWttQ0ViUVVv?tab=BB08J2","sa":"C请关注，即将逾期","sp":"A返评中","h":"宝藏宝","n":["大羽的书架","衍溢","清清在读书","小菊读书呢","cherrycherry","许许读书"]},{"id":"bk_db6aa6b7","t":"大语文知识画报","d":"2026-08-21","dt":1787327999000,"dr":"8月21日","u":"https://docs.qq.com/sheet/DUW13SU9yU3FtSnNU?tab=BB08J2","sa":"D交评中","sp":"A返评中","h":"宝藏宝","n":["多瑙河读书","皇甫读书成长","泽钦读书","硕爸","唯江风尔","生如夏花读书吧","清清在读书","边读边忘的女人","TTmamauk","渔樵耕读","闲时读书"]},{"id":"bk_06dde92c","t":"少年科普画报","d":"2026-08-24","dt":1787587199000,"dr":"8月24日","u":"https://docs.qq.com/sheet/DUVV5dkhocXZsYmts?tab=BB08J2","sa":"D交评中","sp":"A返评中","h":"宝藏宝","n":["铅华书客","闲时读书","星火燎原","宋惊蛰","漫步秋叶的悦读时光"]},{"id":"bk_68e8a133","t":"在轮下","d":"2026-08-24","dt":1787587199000,"dr":"8月24日","u":"https://docs.qq.com/sheet/DUVhBUnF6T1RQcGtK?tab=BB08J2","sa":"D交评中","sp":"A返评中","h":"宝藏宝","n":["半日书闲","读来读往","悦阅","伯虎读书","那牧","爱看书的大摩羯","大羽的书架"]},{"id":"bk_eccab37e","t":"逃离无限童话","d":"2026-08-24","dt":1787587199000,"dr":"8月24日","u":"https://docs.qq.com/sheet/DRVBJZEFLSXV4dUti?tab=BB08J2","sa":"D交评中","sp":"C筛选中","h":"西西","n":[]},{"id":"bk_303a88e6","t":"福尔摩斯套装","d":"2026-08-25","dt":1787673599000,"dr":"8月25日","u":"https://docs.qq.com/sheet/DRUd4TE9mQWxQd3FN?tab=BB08J2","sa":"D交评中","sp":"A返评中","h":"宝藏宝","n":["逢野","在看书的樱樱","辞轲","申岚","洁洁读书","大羽的书架","多瑙河读书","艾佳陪你读书","骑摩托的書生","阿听呀","雯雯爱读书","运河风尚","森林大海","十一的书房","子青的美好生活","十一书君","舟舟在读书","红豆","赵喵喵(多莉)","成为","女也之书","渔樵耕读","胖段段","锦言悦读","凌晨书语","木夕の书屋","晴天牵蜗牛旅行","书欣书屋","书房里的老帅","初来乍到","硕爸","昕灵读书","BY兄弟👬","读来读往","小溪姑娘的读书笔记","伯虎读书","书虫收藏嘉","漫步秋叶的悦读时光","荏苒的书影抒黔","袁方酱","woaiasm","千书万语","木子山房","向上生长","fighting","独一无二的Amyle","暮雪的日常","香竹在读书","梅筱成长","cherrycherry","清清在读书","光影记漫读"]},{"id":"bk_b95c2e3c","t":"冥夜的彼岸","d":"2026-08-25","dt":1787673599000,"dr":"8月25日","u":"https://docs.qq.com/sheet/DUUVMUWxaTkZvcFND?tab=BB08J2","sa":"D交评中","sp":"A返评中","h":"宝藏宝","n":["在看书的樱樱","那牧","南南的书斋","读书的萝","木夕の书屋","九月书巷","许许读书"]},{"id":"bk_1d6fcbcf","t":"圣路易斯雷大桥","d":"2026-08-27","dt":1787846399000,"dr":"8月27日","u":"https://docs.qq.com/sheet/DRXJmWUd5SHNGWFFS?tab=BB08J2","sa":"D交评中","sp":"A返评中","h":"宝藏宝","n":["下一个夏天","fulinlei","那牧","南朝以北","十一书君","小Y无害","袁方酱","读来读往"]},{"id":"bk_ccafff00","t":"中国异闻录","d":"2026-08-29","dt":1788019199000,"dr":"8月29日","u":"https://docs.qq.com/sheet/DUXdDY2daenNOTm14?tab=BB08J2","sa":"D交评中","sp":"A返评中","h":"宝藏宝","n":["渔樵耕读","洛栩","运河风尚","逢野","下一个夏天","申岚","多瑙河读书","艾佳陪你读书","BY兄弟👬","悦阅","初来乍到","秋白陆的读书分享","读来读往","家昆阅读","叶天穗","朱利安国王","镜辞","梅筱成长","袁方酱","商牧读书","木子山房","漫步秋叶的悦读时光","光影记漫读"]},{"id":"bk_004abfaa","t":"剑与山海经","d":"2026-08-29","dt":1788019199000,"dr":"8月29日","u":"https://docs.qq.com/sheet/DUUtadnJham9meUJF?tab=BB08J2","sa":"D交评中","sp":"A返评中","h":"宝藏宝","n":["森林大海"]},{"id":"bk_8fe994f4","t":"体验取向疗法","d":"2026-08-31","dt":1788191999000,"dr":"8月31日","u":"https://docs.qq.com/sheet/DUXdHT0FpY2JSeXV0?tab=BB08J2","sa":"D交评中","sp":"A返评中","h":"宝藏宝","n":["读来读往","爱笑的落薇","锦言悦读","香竹在读书","章鱼哥","小煦读书","椿萱读书呀","肆意","仪彤来读书","涟漪说"]},{"id":"bk_2740d25f","t":"无尽的对谈（返场）","d":"2026-08-31","dt":1788191999000,"dr":"8月31日","u":"https://docs.qq.com/sheet/DRWhwRnRUVmdEQVJO?tab=BB08J2","sa":"D交评中","sp":"A返评中","h":"西西","n":[]},{"id":"bk_fcf8cc8c","t":"图解日本经济","d":"","dt":null,"dr":"","u":"https://docs.qq.com/sheet/DRWdjZnN0ZnhKbVZ3","sa":"","sp":"A返评中","h":"宝藏宝","n":[]},{"id":"bk_f0791eba","t":"持续盈利","d":"","dt":null,"dr":"","u":"https://docs.qq.com/sheet/DRUhiTnZuSndIZVdG","sa":"","sp":"A返评中","h":"宝藏宝","n":[]},{"id":"bk_cdeea4a0","t":"生命简史：从宇宙星辰到人类","d":"","dt":null,"dr":"","u":"https://docs.qq.com/sheet/DUXZvaWpEenhCSmF2?tab=BB08J2","sa":"","sp":"C筛选中","h":"宝藏宝","n":[]},{"id":"bk_d1e38802","t":"生命因你更美","d":"","dt":null,"dr":"","u":"https://docs.qq.com/sheet/DUXhnU3JTRnVhRVBo?tab=BB08J2","sa":"","sp":"C筛选中","h":"宝藏宝","n":[]},{"id":"bk_c7915d1d","t":"酌见 人最重要的是给自己一个解释","d":"","dt":null,"dr":"","u":"https://docs.qq.com/sheet/DUUFUSGtzSEtPS0p0?tab=BB08J2","sa":"","sp":"C筛选中","h":"宝藏宝","n":[]},{"id":"bk_b5941a25","t":"文物小精灵","d":"","dt":null,"dr":"","u":"https://docs.qq.com/sheet/DRXB4cFdZeU5mZUZN?tab=BB08J2","sa":"","sp":"C筛选中","h":"西西","n":[]},{"id":"bk_b546c18b","t":"赵孟頫：忽必烈时代的中国书画","d":"","dt":null,"dr":"","u":"https://docs.qq.com/sheet/DUXNySU1MU0x4SWVk?tab=BB08J2","sa":"","sp":"C筛选中","h":"宝藏宝","n":[]},{"id":"bk_a40b9574","t":"七宗罪-懒惰/嫉妒/贪吃","d":"","dt":null,"dr":"","u":"https://docs.qq.com/sheet/DUWxHS3NyeXZWS0hJ?tab=BB08J2","sa":"","sp":"C筛选中","h":"宝藏宝","n":[]},{"id":"bk_0e2abebd","t":"享乐的明君：隆庆帝","d":"","dt":null,"dr":"","u":"https://docs.qq.com/sheet/DRXRkQXRzcFJVbnVT?tab=BB08J2","sa":"","sp":"D待发货","h":"宝藏宝","n":[]},{"id":"bk_d9664ad9","t":"猎天下","d":"","dt":null,"dr":"","u":"https://docs.qq.com/sheet/DRXVnQ1RGZEJsZnZC?tab=BB08J2","sa":"","sp":"C筛选中","h":"宝藏宝","n":[]}],"doneMap":{"bk_e89f84d0":["仪彤来读书","多瑙河读书","森林大海","红豆","书中自有颜如玉","斜阳叶书影吧","边读边忘的女人","暖暖妈妈","袁方酱","鱼儿慢慢游","俞心书房","玄月","叶天穗","香竹在读书","椿萱读书呀","woaiasm","镜辞","cherrycherry","梅筱成长"],"bk_685a7f0a":["仪彤来读书","袁方酱","香竹在读书","翻书见己","岚阅书屋の元气小岚","伯虎读书","镜辞","锦言悦读","洁洁读书","琳琳乐园","向上生长","江小江","佛爷的慢读馆","斜阳叶书影吧","涟漪说","叶天穗","鱼儿慢慢游","渔樵耕读","读来读往","书中自有颜如玉","商牧读书","森林大海","woaiasm","小阿文成长路","梅筱成长"],"bk_06edef43":["仪彤来读书","多瑙河读书","香竹在读书","商牧读书","woaiasm","袁方酱","读书分享汇","小Y无害"],"bk_248b3492":["在看书的樱樱","读来读往","那牧","申岚","玄月","香竹在读书","小Y无害","叶天穗","搞钱吞金兽","书畅开心","下一个夏天","椿萱读书呀","森林大海","光影记漫读"],"bk_c310951d":["大羽的书架","申岚","读来读往","小菊读书","想做个看書的好孩子","南朝以北","袁方酱","尘世间观書","木子山房"],"bk_4824393a":["香竹在读书","读来读往","woaiasm","盛平成长记","1106837694","墨墨在成长","BY兄弟👬","那牧","书中自有颜如玉","硕爸","一念书房","小松鼠爱读书","不乖的女孩","DD"],"bk_8aa4f6b2":["刀锋","斜阳叶书影吧","初来乍到","悦己与书","暖暖妈妈","锦言悦读","洁洁读书","边读边忘的女人","小仙爽冲冲冲","渔樵耕读","伊达生活笔记","Lily读书","书中自有颜如玉","多瑙河读书","南朝以北","玫瑰上的刺","邀半轮明月看书","椿萱读书呀","香竹在读书","漫步秋叶的悦读时光","钱飞君书影时光","向上生长","读书分享汇","镜辞","叶天穗"],"bk_c08585ca":["90宝妈在线","fighting","Liang仔推理拾遗","woaiasm","艾佳陪你读书","边读边忘的女人","布丁妈妈私享会","程汐妈妈","大橘大利","读来读往","翻书见己","杭萤阅夏","家有儿女","家有两神兽","简爱读书爱自由","镜辞","六月爱读书","暖暖妈妈","森林大海","申岚","深秋-纸间藏童欢","硕爸","唯江风尔","香竹在读书","心想事橙🍊","玄月","亦可","渔樵耕读","赵喵喵(多莉)","朱利安国王","水瓶座的煦妈"],"bk_44610ff6":["小兔爱阅读","大羽的书架","岚阅书屋の元气小岚","南朝以北","fulinlei","锦言悦读","是三思吖~"],"bk_b72d8733":["下一个夏天","BY兄弟👬","昕灵读书","袁方酱","木子山房","读来读往"],"bk_b34fe408":["咩咩羊读书","下一个夏天","逢野","艾佳陪你读书","辞轲","半日书闲","小疯读书","木子山房","不想努力","章鱼哥","漫步秋叶的悦读时光"],"bk_78f5a386":["翻书见己","申岚","铅华书客","大羽的书架","乐陶陶","多瑙河读书","悦阅","豆豆妈妈","读来读往","玄月","伯虎读书"],"bk_5b960c56":["喵喵读书","锦言悦读","fulinlei","森林大海","小煦读书","阿明新计划"],"bk_31ad427f":["悦己与书","叶天穗"],"bk_4f0bb702":["悦己与书","叶天穗"],"bk_bdd1ea90":["阿明新计划","不读书的阿杜","独一无二的Amyle","涟漪说","木子山房","钱飞君书影时光","章鱼哥","BY兄弟👬","小煦读书","初来乍到","艾佳陪你读书","爱笑的落薇","大羽的书架","多瑙河读书","锦言悦读","老付好读书","南南的书斋","十一的书房","拾光书物铺","肆意","薇姐读书","运河风尚","在看书的樱樱"],"bk_6fdb5503":["清风暖阳 书香四溢","艾佳陪你读书","晨星","洁洁读书","安言","小煦读书","钱飞君书影时光","紫竹读行记","微笑自律成长"],"bk_55710096":["汉服瑶瑶读书","荏苒的书影抒黔","暮雪的日常","乐陶陶","大羽的书架","木夕の书屋","丸子1211","九月书巷","森林大海","fulinlei","申岚","在看书的樱樱","衍溢","蛋仔的书房","梦影书语"],"bk_8a318bff":["文史行者","徐老师读书观影","杨小亭读书"],"bk_3290eed4":["章鱼哥","fulinlei","香竹在读书","读来读往","多瑙河读书","申岚","叶天穗","BY兄弟👬","梨离读书"],"bk_365566ca":["章鱼哥","fulinlei","荏苒的书影抒黔","伯虎读书","拾光书物铺"],"bk_14ebcedf":["月月在读书","手可摘星辰","紫竹读行记","香竹在读书"],"bk_8f9a6bd3":["悦阅","多瑙河读书","Kris","艾佳陪你读书","爱笑的落薇","袁方酱","香竹在读书","俞心书房","读书分享汇"],"bk_c580fac6":["大羽的书架","衍溢","清清在读书","许许读书"],"bk_db6aa6b7":["多瑙河读书","TTmamauk"],"bk_06dde92c":["多瑙河读书","翻书见己","铅华书客","闲时读书","星火燎原","宋惊蛰","晓珺笔迹","漫步秋叶的悦读时光"],"bk_68e8a133":["半日书闲","悦阅","大羽的书架"],"bk_303a88e6":["十一的书房","袁方酱","香竹在读书"],"bk_004abfaa":["森林大海"],"bk_fcf8cc8c":["香竹在读书","fulinlei"],"bk_f0791eba":["香竹在读书"]},"pendingMap":{"bk_e89f84d0":["懒懒少女"],"bk_685a7f0a":["书畅开心"],"bk_64ac2c48":["书畅开心","硕爸","清清在读书","woaiasm","小芦的读书日记","水瓶座的煦妈","向上生长","梅筱成长","艾佳陪你读书","尘世间观書","小烨读书育儿","陌染读书","女也之书","小阿文成长路"],"bk_c310951d":["那牧"],"bk_4824393a":["商牧读书","仪彤来读书","渔樵耕读","小狗尼帕"],"bk_8aa4f6b2":["仪彤来读书"],"bk_c08585ca":["Ada与书","Anni_dby","cookies1314","二狗的推理书单","清清在读书","一芥一痕一稻叶","一言爱分享","卓橙阅成长","半窗书影泛轻舟","木子山房"],"bk_44610ff6":["西西的思维马拉松"],"bk_b72d8733":["申岚","可爱兔的阅读书吧","洛栩","运河风尚","禅王","秋白陆的读书分享","张张没书不行","镜辞"],"bk_b34fe408":["成为","运河风尚","女也之书","琴南的阅读记录库"],"bk_78f5a386":["那牧","天使读书"],"bk_5b960c56":["那牧","清清在读书","Anni_dby","cherrycherry"],"bk_31ad427f":["爱笑的落微","渔樵耕读"],"bk_bdd1ea90":["小阿文成长路","朱利安国王","女也之书"],"bk_6fdb5503":["锦言悦读","路漫漫","六个包子（勿连赞）","梓韵读书","椿萱读书呀","梨离读书"],"bk_55710096":["禹天玥","书欣书屋","不读书的阿杜","许许读书","独一无二的Amyle"],"bk_8a318bff":["伯虎读书","许许读书"],"bk_3290eed4":["许许读书","Anni_dby","光影记漫读","斜阳叶书影吧","不读书的阿杜","昕灵读书","锦言悦读","硕爸","想做个看書的好孩子","渔樵耕读","搞钱吞金兽","不想努力"],"bk_365566ca":["那牧","想做个看書的好孩子","梦影书语","凌晨书语"],"bk_14ebcedf":["江小江","尘世间观書","椿萱读书呀","woaiasm"],"bk_8f9a6bd3":["锦言悦读","星火燎原","爱看书的大摩羯","仪彤来读书","硕爸","那牧","陌染读书","碧心儿","渔樵耕读","南朝以北","斜阳叶书影吧","墨杨读书","fighting","漫步秋叶的悦读时光","椿萱读书呀","向上生长"],"bk_c580fac6":["小菊读书呢","cherrycherry"],"bk_db6aa6b7":["皇甫读书成长","泽钦读书","硕爸","唯江风尔","生如夏花读书吧","清清在读书","边读边忘的女人","渔樵耕读","闲时读书"],"bk_68e8a133":["读来读往","伯虎读书","那牧","爱看书的大摩羯"],"bk_303a88e6":["逢野","在看书的樱樱","辞轲","申岚","洁洁读书","大羽的书架","多瑙河读书","艾佳陪你读书","骑摩托的書生","阿听呀","雯雯爱读书","运河风尚","森林大海","子青的美好生活","十一书君","舟舟在读书","红豆","赵喵喵(多莉)","成为","女也之书","渔樵耕读","胖段段","锦言悦读","凌晨书语","木夕の书屋","晴天牵蜗牛旅行","书欣书屋","书房里的老帅","初来乍到","硕爸","昕灵读书","BY兄弟👬","读来读往","小溪姑娘的读书笔记","伯虎读书","书虫收藏嘉","漫步秋叶的悦读时光","荏苒的书影抒黔","woaiasm","千书万语","木子山房","向上生长","fighting","独一无二的Amyle","暮雪的日常","梅筱成长","cherrycherry","清清在读书","光影记漫读","宝藏宝"],"bk_b95c2e3c":["在看书的樱樱","那牧","南南的书斋","读书的萝","木夕の书屋","九月书巷","许许读书"],"bk_1d6fcbcf":["下一个夏天","fulinlei","那牧","南朝以北","十一书君","小Y无害","袁方酱","读来读往"],"bk_ccafff00":["渔樵耕读","洛栩","运河风尚","逢野","下一个夏天","申岚","多瑙河读书","艾佳陪你读书","BY兄弟👬","悦阅","初来乍到","秋白陆的读书分享","读来读往","家昆阅读","叶天穗","朱利安国王","镜辞","梅筱成长","袁方酱","商牧读书","木子山房","漫步秋叶的悦读时光","光影记漫读"],"bk_8fe994f4":["读来读往","爱笑的落薇","锦言悦读","香竹在读书","章鱼哥","小煦读书","椿萱读书呀","肆意","仪彤来读书","涟漪说"]},"groupsMap":{"bk_e89f84d0":{"仪彤来读书":"甜甜圈","多瑙河读书":"甜甜圈","森林大海":"甜甜圈","红豆":"甜甜圈","书中自有颜如玉":"甜甜圈","斜阳叶书影吧":"书适圈","边读边忘的女人":"书适圈","暖暖妈妈":"书适圈","袁方酱":"马拉松","鱼儿慢慢游":"马拉松","俞心书房":"马拉松","玄月":"马拉松","叶天穗":"马拉松","懒懒少女":"马拉松","香竹在读书":"马拉松","椿萱读书呀":"马拉松","woaiasm":"马拉松","镜辞":"马拉松","cherrycherry":"马拉松","梅筱成长":"马拉松"},"bk_685a7f0a":{"仪彤来读书":"甜甜圈","袁方酱":"马拉松","香竹在读书":"马拉松","翻书见己":"甜甜圈","岚阅书屋の元气小岚":"甜甜圈","伯虎读书":"马拉松","镜辞":"马拉松","锦言悦读":"甜甜圈","洁洁读书":"马拉松","书畅开心":"书适圈","琳琳乐园":"马拉松","向上生长":"马拉松","江小江":"书适圈","佛爷的慢读馆":"马拉松","斜阳叶书影吧":"书适圈","涟漪说":"马拉松","叶天穗":"马拉松","鱼儿慢慢游":"马拉松","渔樵耕读":"甜甜圈","读来读往":"马拉松","书中自有颜如玉":"甜甜圈","商牧读书":"马拉松","森林大海":"甜甜圈","woaiasm":"马拉松","小阿文成长路":"马拉松","梅筱成长":"马拉松"},"bk_06edef43":{"仪彤来读书":"甜甜圈","多瑙河读书":"甜甜圈","香竹在读书":"马拉松","商牧读书":"马拉松","woaiasm":"马拉松","袁方酱":"马拉松","读书分享汇":"马拉松","小y无害":"甜甜圈"},"bk_64ac2c48":{"书畅开心":"书适圈"},"bk_248b3492":{"在看书的樱樱":"甜甜圈","读来读往":"马拉松","那牧":"甜甜圈","申岚":"甜甜圈","玄月":"马拉松","香竹在读书":"马拉松","小y无害":"甜甜圈","叶天穗":"马拉松","搞钱吞金兽":"书适圈","书畅开心":"书适圈","下一个夏天":"甜甜圈","椿萱读书呀":"马拉松","森林大海":"甜甜圈","光影记漫读":"马拉松"},"bk_4824393a":{"1106837694":"马拉松","香竹在读书":"马拉松","商牧读书":"马拉松","读来读往":"马拉松","woaiasm":"马拉松","盛平成长记":"马拉松","墨墨在成长":"马拉松","仪彤来读书":"书适圈","by兄弟👬":"书适圈","那牧":"书适圈","书中自有颜如玉":"书适圈","硕爸":"书适圈","一念书房":"读上高楼","小松鼠爱读书":"天天向上书友会","不乖的女孩":"卡皮巴拉读书群","渔樵耕读":"草木有趣","dd":"QQ","小狗尼帕":"QQ"},"bk_8aa4f6b2":{"刀锋":"书适圈","斜阳叶书影吧":"书适圈","初来乍到":"书适圈","仪彤来读书":"书适圈","悦己与书":"书适圈","暖暖妈妈":"书适圈","锦言悦读":"书适圈","洁洁读书":"书适圈","边读边忘的女人":"书适圈","小仙爽冲冲冲":"书适圈","渔樵耕读":"书适圈","伊达生活笔记":"书适圈","lily读书":"书适圈","书中自有颜如玉":"书适圈","多瑙河读书":"书适圈","南朝以北":"书适圈","玫瑰上的刺":"书适圈","邀半轮明月看书":"书适圈","椿萱读书呀":"马拉松","香竹在读书":"马拉松","漫步秋叶的悦读时光":"马拉松","钱飞君书影时光":"马拉松","向上生长":"马拉松","读书分享汇":"马拉松","镜辞":"马拉松","叶天穗":"马拉松"},"bk_44610ff6":{"西西的思维马拉松":"马拉松","小兔爱阅读":"马拉松","大羽的书架":"甜甜圈","岚阅书屋の元气小岚":"甜甜圈","南朝以北":"甜甜圈","fulinlei":"甜甜圈","锦言悦读":"甜甜圈","是三思吖~":"甜甜圈"},"bk_b72d8733":{"下一个夏天":"甜甜圈","申岚":"甜甜圈","可爱兔的阅读书吧":"甜甜圈","洛栩":"甜甜圈","运河风尚":"甜甜圈","by兄弟👬":"书适圈","昕灵读书":"书适圈","禅王":"书适圈","袁方酱":"马拉松","木子山房":"马拉松","秋白陆的读书分享":"马拉松","张张没书不行":"马拉松","读来读往":"马拉松","镜辞":"马拉松"},"bk_b34fe408":{"咩咩羊读书":"书适圈","下一个夏天":"书适圈","逢野":"书适圈","艾佳陪你读书":"书适圈","辞轲":"书适圈","半日书闲":"书适圈","成为":"书适圈","运河风尚":"书适圈","小疯读书":"书适圈","女也之书":"书适圈","木子山房":"马拉松","不想努力":"马拉松","章鱼哥":"马拉松","漫步秋叶的悦读时光":"马拉松","琴南的阅读记录库":"马拉松"},"bk_78f5a386":{"翻书见己":"书适圈","那牧":"书适圈","申岚":"书适圈","铅华书客":"书适圈","大羽的书架":"书适圈","天使读书":"书适圈","乐陶陶":"书适圈","多瑙河读书":"书适圈","悦阅":"书适圈","豆豆妈妈":"书适圈","读来读往":"马拉松","玄月":"马拉松","伯虎读书":"马拉松"},"bk_5b960c56":{"那牧":"甜甜圈","喵喵读书":"书适圈","清清在读书":"马拉松","锦言悦读":"甜甜圈","anni_dby":"马拉松","fulinlei":"甜甜圈","森林大海":"甜甜圈","cherrycherry":"马拉松","小煦读书":"书适圈","阿明新计划":"马拉松"},"bk_bdd1ea90":{"阿明新计划":"马拉松","不读书的阿杜":"马拉松","独一无二的amyle":"马拉松","涟漪说":"马拉松","木子山房":"马拉松","钱飞君书影时光":"马拉松","小阿文成长路":"马拉松","章鱼哥":"马拉松","朱利安国王":"马拉松","by兄弟👬":"书适圈","小煦读书":"书适圈","初来乍到":"甜甜圈","艾佳陪你读书":"甜甜圈","爱笑的落薇":"甜甜圈","大羽的书架":"甜甜圈","多瑙河读书":"甜甜圈","锦言悦读":"甜甜圈","老付好读书":"甜甜圈","南南的书斋":"甜甜圈","女也之书":"甜甜圈","十一的书房":"甜甜圈","拾光书物铺":"甜甜圈","肆意":"甜甜圈","薇姐读书":"甜甜圈","运河风尚":"甜甜圈","在看书的樱樱":"甜甜圈"},"bk_6fdb5503":{"清风暖阳书香四溢":"书适圈","锦言悦读":"书适圈","路漫漫":"书适圈","艾佳陪你读书":"书适圈","晨星":"书适圈","洁洁读书":"书适圈","安言":"书适圈","六个包子（勿连赞）":"书适圈","小煦读书":"书适圈","梓韵读书":"马拉松","椿萱读书呀":"马拉松","钱飞君书影时光":"马拉松","紫竹读行记":"马拉松","梨离读书":"马拉松","微笑自律成长":"马拉松"},"bk_55710096":{"汉服瑶瑶读书":"书适圈","荏苒的书影抒黔":"马拉松","暮雪的日常":"马拉松","乐陶陶":"书适圈","大羽的书架":"书适圈","木夕の书屋":"书适圈","丸子1211":"马拉松","九月书巷":"书适圈","禹天玥":"书适圈","森林大海":"书适圈","fulinlei":"书适圈","申岚":"书适圈","在看书的樱樱":"书适圈","衍溢":"书适圈","书欣书屋":"书适圈","不读书的阿杜":"马拉松","蛋仔的书房":"马拉松","许许读书":"马拉松","独一无二的amyle":"马拉松","梦影书语":"马拉松"},"bk_8a318bff":{"伯虎读书":"马拉松","文史行者":"马拉松","徐老师读书观影":"马拉松","许许读书":"马拉松","杨小亭读书":"书适圈"},"bk_3290eed4":{"章鱼哥":"马拉松","fulinlei":"书适圈","香竹在读书":"马拉松","许许读书":"马拉松","anni_dby":"马拉松","光影记漫读":"马拉松","斜阳叶书影吧":"书适圈","不读书的阿杜":"马拉松","读来读往":"马拉松","昕灵读书":"书适圈","锦言悦读":"甜甜圈","硕爸":"书适圈","多瑙河读书":"甜甜圈","申岚":"甜甜圈","叶天穗":"马拉松","by兄弟👬":"书适圈","想做个看书的好孩子":"甜甜圈","梨离读书":"马拉松","渔樵耕读":"甜甜圈","搞钱吞金兽":"书适圈","不想努力":"马拉松"},"bk_365566ca":{"章鱼哥":"马拉松","那牧":"甜甜圈","想做个看书的好孩子":"甜甜圈","fulinlei":"甜甜圈","荏苒的书影抒黔":"马拉松","伯虎读书":"马拉松","梦影书语":"马拉松","拾光书物铺":"甜甜圈","凌晨书语":"书适圈"},"bk_14ebcedf":{"月月在读书":"书适圈","江小江":"书适圈","尘世间观书":"书适圈","手可摘星辰":"马拉松","紫竹读行记":"马拉松","香竹在读书":"马拉松","椿萱读书呀":"马拉松","woaiasm":"马拉松"},"bk_8f9a6bd3":{"锦言悦读":"书适圈","悦阅":"书适圈","多瑙河读书":"书适圈","星火燎原":"书适圈","爱看书的大摩羯":"书适圈","仪彤来读书":"书适圈","硕爸":"书适圈","那牧":"书适圈","陌染读书":"书适圈","碧心儿":"书适圈","kris":"书适圈","渔樵耕读":"书适圈","南朝以北":"书适圈","艾佳陪你读书":"书适圈","爱笑的落薇":"书适圈","斜阳叶书影吧":"书适圈","袁方酱":"马拉松","墨杨读书":"马拉松","香竹在读书":"马拉松","fighting":"马拉松","俞心书房":"马拉松","漫步秋叶的悦读时光":"马拉松","椿萱读书呀":"马拉松","向上生长":"马拉松","读书分享汇":"马拉松"},"bk_c580fac6":{"大羽的书架":"书适圈","衍溢":"书适圈","清清在读书":"马拉松","小菊读书呢":"马拉松","cherrycherry":"马拉松","许许读书":"马拉松"},"bk_db6aa6b7":{"多瑙河读书":"甜甜圈","皇甫读书成长":"马拉松","泽钦读书":"书适圈","硕爸":"书适圈","唯江风尔":"书适圈","生如夏花读书吧":"书适圈","清清在读书":"马拉松","边读边忘的女人":"书适圈","ttmamauk":"马拉松","渔樵耕读":"甜甜圈","闲时读书":"马拉松"},"bk_06dde92c":{"多瑙河读书":"甜甜圈","翻书见己":"甜甜圈","铅华书客":"甜甜圈","闲时读书":"马拉松","星火燎原":"甜甜圈","宋惊蛰":"甜甜圈","晓珺笔迹":"马拉松","漫步秋叶的悦读时光":"马拉松"},"bk_303a88e6":{"逢野":"书适圈","在看书的樱樱":"书适圈","辞轲":"书适圈","申岚":"书适圈","洁洁读书":"书适圈","大羽的书架":"书适圈","多瑙河读书":"书适圈","艾佳陪你读书":"书适圈","阿听呀":"书适圈","雯雯爱读书":"书适圈","运河风尚":"书适圈","森林大海":"书适圈","十一的书房":"书适圈","子青的美好生活":"书适圈","十一书君":"书适圈","舟舟在读书":"书适圈","红豆":"书适圈","赵喵喵(多莉)":"书适圈","成为":"书适圈","女也之书":"书适圈","渔樵耕读":"书适圈","锦言悦读":"书适圈","凌晨书语":"书适圈","木夕の书屋":"书适圈","晴天牵蜗牛旅行":"书适圈","书欣书屋":"书适圈","初来乍到":"书适圈","硕爸":"书适圈","昕灵读书":"书适圈","by兄弟👬":"书适圈","读来读往":"马拉松","小溪姑娘的读书笔记":"马拉松","伯虎读书":"马拉松","漫步秋叶的悦读时光":"马拉松","袁方酱":"马拉松","woaiasm":"马拉松","千书万语":"马拉松","向上生长":"马拉松","fighting":"马拉松","独一无二的amyle":"马拉松","暮雪的日常":"马拉松","香竹在读书":"马拉松","梅筱成长":"马拉松","cherrycherry":"马拉松","光影记漫读":"马拉松"},"bk_b95c2e3c":{"在看书的樱樱":"甜甜圈","那牧":"甜甜圈","南南的书斋":"甜甜圈","读书的萝":"甜甜圈","木夕の书屋":"甜甜圈","九月书巷":"书适圈","许许读书":"马拉松"},"bk_1d6fcbcf":{"下一个夏天":"书适圈","fulinlei":"书适圈","那牧":"书适圈","南朝以北":"书适圈","十一书君":"书适圈","小y无害":"书适圈","袁方酱":"马拉松","读来读往":"马拉松"},"bk_ccafff00":{"渔樵耕读":"甜甜圈","洛栩":"甜甜圈","运河风尚":"甜甜圈","逢野":"甜甜圈","下一个夏天":"甜甜圈","申岚":"甜甜圈","多瑙河读书":"甜甜圈","艾佳陪你读书":"甜甜圈","by兄弟👬":"书适圈","悦阅":"书适圈","初来乍到":"书适圈","秋白陆的读书分享":"马拉松","读来读往":"马拉松","家昆阅读":"马拉松","叶天穗":"马拉松","朱利安国王":"马拉松","镜辞":"马拉松","梅筱成长":"马拉松","袁方酱":"马拉松","商牧读书":"马拉松","木子山房":"马拉松","漫步秋叶的悦读时光":"马拉松","光影记漫读":"马拉松"},"bk_004abfaa":{"森林大海":"甜甜圈"},"bk_8fe994f4":{"读来读往":"马拉松","爱笑的落薇":"书适圈","锦言悦读":"书适圈","香竹在读书":"马拉松","章鱼哥":"马拉松","小煦读书":"书适圈","椿萱读书呀":"马拉松","肆意":"书适圈","仪彤来读书":"书适圈","涟漪说":"马拉松"},"bk_fcf8cc8c":{"香竹在读书":"马拉松","fulinlei":"甜甜圈"},"bk_f0791eba":{"香竹在读书":"马拉松"}},"missingPlatforms":{"bk_e89f84d0":{"仪彤来读书":["豆瓣"],"玄月":["豆瓣"],"懒懒少女":["小红书","抖音"],"椿萱读书呀":["豆瓣","抖音"],"cherrycherry":["视频号","抖音"]},"bk_685a7f0a":{"仪彤来读书":["豆瓣"],"书畅开心":["小红书","豆瓣","视频号","抖音","快手"],"斜阳叶书影吧":["得物"]},"bk_06edef43":{"读书分享汇":["今日头条"]},"bk_64ac2c48":{"书畅开心":["小红书","豆瓣","视频号","抖音","快手"]},"bk_248b3492":{"在看书的樱樱":["视频号","豆瓣"],"书畅开心":["视频号"]},"bk_4824393a":{"1106837694":["豆瓣"],"商牧读书":["小红书","豆瓣","抖音"],"woaiasm":["豆瓣"],"仪彤来读书":["小红书","豆瓣","视频号"],"一念书房":["抖音"],"渔樵耕读":["小红书","豆瓣","抖音"],"dd":["视频号"],"小狗尼帕":["小红书","豆瓣"]},"bk_8aa4f6b2":{"仪彤来读书":["小红书","豆瓣","视频号"],"悦己与书":["视频号"],"小仙爽冲冲冲":["公众号","知乎"],"读书分享汇":["今日头条"]},"bk_c08585ca":{"ada与书":["小红书"],"anni_dby":["小红书","抖音"],"cookies1314":["小红书","豆瓣"],"fighting":["豆瓣"],"半窗书影泛轻舟":["小红书","豆瓣","抖音"],"边读边忘的女人":["视频号"],"布丁妈妈私享会":["豆瓣"],"大橘大利":["豆瓣","视频号"],"二狗的推理书单":["小红书","抖音"],"翻书见己":["视频号"],"杭萤阅夏":["抖音"],"家有两神兽":["豆瓣"],"镜辞":["豆瓣"],"木子山房":["小红书","抖音"],"清清在读书":["小红书","豆瓣","抖音"],"森林大海":["豆瓣"],"申岚":["豆瓣"],"硕爸":["豆瓣"],"玄月":["微博"],"一芥一痕一稻叶":["小红书","豆瓣"],"一言爱分享":["小红书","抖音"],"赵喵喵(多莉)":["视频号"],"卓橙阅成长":["小红书","抖音"]},"bk_44610ff6":{"西西的思维马拉松":["小红书","视频号","抖音"]},"bk_b72d8733":{"申岚":["小红书","抖音"],"可爱兔的阅读书吧":["小红书","抖音"],"洛栩":["小红书"],"运河风尚":["小红书","豆瓣","抖音"],"昕灵读书":["豆瓣"],"禅王":["小红书","豆瓣"],"秋白陆的读书分享":["小红书","视频号","抖音","豆瓣"],"张张没书不行":["小红书"],"镜辞":["小红书","抖音"]},"bk_b34fe408":{"半日书闲":["豆瓣","视频号"],"成为":["小红书"],"运河风尚":["小红书","豆瓣","抖音"],"女也之书":["小红书","豆瓣"],"琴南的阅读记录库":["小红书"]},"bk_78f5a386":{"那牧":["小红书"],"天使读书":["小红书","豆瓣","抖音","公众号"]},"bk_5b960c56":{"那牧":["小红书","豆瓣"],"喵喵读书":["微博"],"清清在读书":["小红书","豆瓣","抖音"],"anni_dby":["小红书","豆瓣","抖音"],"cherrycherry":["小红书","视频号","抖音"]},"bk_31ad427f":{"爱笑的落微":["小红书","豆瓣"],"渔樵耕读":["小红书","豆瓣"]},"bk_bdd1ea90":{"涟漪说":["知乎"],"小阿文成长路":["小红书","抖音"],"朱利安国王":["小红书","抖音"],"女也之书":["小红书","豆瓣"],"运河风尚":["豆瓣"],"在看书的樱樱":["视频号","豆瓣"]},"bk_6fdb5503":{"清风暖阳书香四溢":["视频号","公众号"],"锦言悦读":["小红书"],"路漫漫":["小红书","抖音"],"安言":["视频号"],"六个包子（勿连赞）":["小红书","豆瓣"],"梓韵读书":["小红书","抖音","视频号"],"椿萱读书呀":["小红书","抖音"],"梨离读书":["小红书","豆瓣","视频号","抖音"],"微笑自律成长":["抖音"]},"bk_55710096":{"禹天玥":["小红书","豆瓣","抖音"],"在看书的樱樱":["视频号"],"书欣书屋":["小红书","抖音"],"不读书的阿杜":["小红书","豆瓣"],"许许读书":["小红书","视频号","抖音"],"独一无二的amyle":["小红书","豆瓣","视频号","抖音"],"梦影书语":["豆瓣","视频号"]},"bk_8a318bff":{"伯虎读书":["小红书","豆瓣","微博"],"文史行者":["豆瓣","微博"],"徐老师读书观影":["豆瓣"],"许许读书":["小红书","视频号"],"杨小亭读书":["视频号"]},"bk_3290eed4":{"许许读书":["小红书","视频号","豆瓣"],"anni_dby":["小红书","豆瓣","抖音"],"光影记漫读":["小红书","豆瓣","公众号"],"斜阳叶书影吧":["小红书","豆瓣","抖音","得物"],"不读书的阿杜":["小红书","豆瓣"],"昕灵读书":["小红书","豆瓣"],"锦言悦读":["小红书"],"硕爸":["小红书","抖音"],"想做个看书的好孩子":["小红书","豆瓣","抖音"],"渔樵耕读":["小红书","豆瓣","抖音"],"搞钱吞金兽":["小红书","抖音"],"不想努力":["小红书","抖音"]},"bk_365566ca":{"那牧":["小红书","豆瓣"],"想做个看书的好孩子":["小红书","抖音"],"伯虎读书":["小红书"],"梦影书语":["小红书","豆瓣","视频号","抖音"],"凌晨书语":["小红书","抖音"]},"bk_14ebcedf":{"月月在读书":["豆瓣"],"江小江":["小红书","抖音","知乎"],"尘世间观书":["小红书","豆瓣","抖音"],"香竹在读书":["豆瓣"],"椿萱读书呀":["小红书","抖音"],"woaiasm":["小红书","抖音"]},"bk_8f9a6bd3":{"锦言悦读":["小红书"],"悦阅":["豆瓣"],"星火燎原":["小红书","豆瓣","视频号","抖音"],"爱看书的大摩羯":["小红书","抖音"],"仪彤来读书":["小红书","豆瓣","视频号"],"硕爸":["小红书","抖音"],"那牧":["小红书"],"陌染读书":["小红书","抖音"],"碧心儿":["小红书","抖音"],"渔樵耕读":["小红书","豆瓣","抖音"],"南朝以北":["小红书","豆瓣","抖音"],"斜阳叶书影吧":["小红书","抖音","得物"],"墨杨读书":["小红书","豆瓣","抖音"],"fighting":["小红书","抖音"],"俞心书房":["视频号","抖音"],"漫步秋叶的悦读时光":["小红书","抖音"],"椿萱读书呀":["小红书","视频号"],"向上生长":["小红书","抖音"],"读书分享汇":["今日头条"]},"bk_c580fac6":{"小菊读书呢":["小红书","豆瓣","抖音"],"cherrycherry":["小红书","视频号","抖音"]},"bk_db6aa6b7":{"多瑙河读书":["小红书"],"皇甫读书成长":["小红书","豆瓣","视频号","抖音"],"泽钦读书":["小红书","豆瓣","视频号","抖音"],"硕爸":["小红书","抖音"],"唯江风尔":["小红书"],"生如夏花读书吧":["小红书","抖音"],"清清在读书":["小红书","豆瓣","抖音"],"边读边忘的女人":["小红书"],"ttmamauk":["小红书"],"渔樵耕读":["小红书","豆瓣","抖音"],"闲时读书":["小红书","抖音"]},"bk_06dde92c":{"多瑙河读书":["小红书"],"翻书见己":["小红书","豆瓣"],"铅华书客":["小红书"],"闲时读书":["小红书"],"星火燎原":["小红书","豆瓣","视频号"],"宋惊蛰":["小红书"],"晓珺笔迹":["小红书","豆瓣","抖音"],"漫步秋叶的悦读时光":["小红书"]},"bk_303a88e6":{"逢野":["小红书"],"在看书的樱樱":["小红书","豆瓣","视频号","抖音","快手"],"辞轲":["小红书","抖音"],"申岚":["小红书","抖音"],"洁洁读书":["小红书","抖音"],"大羽的书架":["小红书"],"多瑙河读书":["小红书","豆瓣","抖音","视频号"],"艾佳陪你读书":["小红书","视频号","抖音"],"阿听呀":["小红书","视频号","抖音","京东图书圈","视频号","得物"],"雯雯爱读书":["小红书","豆瓣","抖音"],"运河风尚":["小红书","豆瓣","抖音"],"森林大海":["小红书","豆瓣","视频号","抖音"],"十一的书房":["豆瓣"],"子青的美好生活":["小红书"],"十一书君":["小红书","抖音"],"舟舟在读书":["小红书","豆瓣","抖音"],"红豆":["小红书","微博"],"赵喵喵(多莉)":["小红书","豆瓣"],"成为":["小红书"],"女也之书":["小红书","豆瓣"],"渔樵耕读":["小红书","豆瓣","抖音"],"锦言悦读":["小红书"],"凌晨书语":["小红书","抖音"],"木夕の书屋":["小红书","抖音"],"晴天牵蜗牛旅行":["小红书","豆瓣"],"书欣书屋":["小红书","抖音"],"初来乍到":["小红书"],"硕爸":["小红书","视频号"],"昕灵读书":["豆瓣","小红书"],"by兄弟👬":["小红书","抖音"],"读来读往":["小红书","豆瓣","视频号","抖音"],"小溪姑娘的读书笔记":["小红书","抖音"],"伯虎读书":["小红书","豆瓣","抖音","微博"],"漫步秋叶的悦读时光":["小红书","抖音","微博"],"袁方酱":["豆瓣"],"woaiasm":["小红书","豆瓣","抖音"],"千书万语":["小红书","豆瓣","抖音"],"向上生长":["小红书","抖音"],"fighting":["小红书","视频号"],"独一无二的amyle":["小红书","豆瓣","视频号","抖音"],"暮雪的日常":["小红书","抖音"],"梅筱成长":["小红书","豆瓣","抖音"],"cherrycherry":["小红书","视频号","抖音"],"光影记漫读":["小红书","豆瓣","公众号"]},"bk_b95c2e3c":{"在看书的樱樱":["小红书","豆瓣","视频号","抖音"],"那牧":["小红书","豆瓣"],"南南的书斋":["小红书","豆瓣","抖音"],"读书的萝":["小红书"],"木夕の书屋":["小红书","抖音"],"九月书巷":["小红书","微博"],"许许读书":["小红书","豆瓣","视频号","抖音"]},"bk_1d6fcbcf":{"下一个夏天":["小红书","抖音"],"fulinlei":["小红书","豆瓣","抖音"],"那牧":["小红书","豆瓣"],"南朝以北":["小红书","豆瓣","抖音"],"十一书君":["小红书","抖音"],"小y无害":["小红书","抖音"],"袁方酱":["小红书","豆瓣"],"读来读往":["小红书","豆瓣","视频号","抖音"]},"bk_8fe994f4":{"读来读往":["小红书","豆瓣","视频号","抖音"],"爱笑的落薇":["小红书","豆瓣","搜狐号","知乎"],"锦言悦读":["小红书"],"香竹在读书":["小红书","豆瓣"],"章鱼哥":["小红书","豆瓣"],"小煦读书":["小红书","视频号","抖音"],"椿萱读书呀":["小红书","抖音"],"肆意":["小红书"],"仪彤来读书":["小红书","豆瓣","视频号"],"涟漪说":["小红书","抖音","知乎"]},"bk_fcf8cc8c":{"香竹在读书":["抖音","豆瓣"]}}}</script>
+<script>
+function getDataUrl(){
+  const qs = new URLSearchParams(location.search);
+  if(qs.get('src')) return qs.get('src');
+  const saved = localStorage.getItem('BOOKS_JSON_URL');
+  if(saved && saved.trim()) return saved.trim();
+  return 'https://gist.githubusercontent.com/ndysw/4deaf1efa5724c2365ff81f4964236de/raw/c62322beb864885e6266eeaafba2923152a61913/gistfile1.txt';
+}
+
+function openSync(){
+  document.getElementById('syncModal').classList.remove('hidden');
+  // 生成书签（按返评目录列：A:DDL B:书名 C:交评地址 D:状态自动 E:状态 F:群主 G:名单）
+  const code = `javascript:(async()=>{try{const sels=['.sheet-cell','.cell','td','[data-cell]'];let els=[];for(const s of sels){els=[...document.querySelectorAll(s)];if(els.length>80)break}if(els.length<20){alert('请在腾讯文档表格页内执行');return}const rows=new Map();els.forEach(el=>{const r=el.getBoundingClientRect();rows.set((r.top|0)+'_'+(r.left|0),el.innerText.trim())});const sorted=[...rows.entries()].sort((a,b)=>{const [ay,ax]=a[0].split('_').map(Number),[by,bx]=b[0].split('_').map(Number);return ay-by||ax-bx});let table=[];let curTop=null,curRow=[];for(const [k,v] of sorted){const top=Number(k.split('_')[0]);if(curTop===null||Math.abs(top-curTop)<8)curRow.push(v);else{table.push(curRow);curRow=[v]}curTop=top}if(curRow.length)table.push(curRow);const header=table[0]||[];const is返评=header.some(h=>h.includes('DDL'))&&header.some(h=>h.includes('书名'));const idx=is返评?{title:1,ddl:0,url:2,status:4,host:5,names:6}:{title:0,ddl:1,url:2,host:3,names:4};const hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16).slice(0,8)};const books=table.slice(1).filter(r=>r[idx.title]&&r[idx.title].trim()).map((r,i)=>{const title=r[idx.title]||'';const url=r[idx.url]||'';return{id:'bk_'+hash((url||title).trim()||String(i)),t:title,d:r[idx.ddl]||'',dt:r[idx.ddl]?new Date(r[idx.ddl]).getTime()||null:null,dr:r[idx.ddl]||'',u:url||location.href,h:r[idx.host]||'',n:(r[idx.names]||'').split(/[\\n,，、\\s]+/).filter(Boolean),sp:r[idx.status]||''}});const payload={updatedAt:new Date().toISOString(),source:location.href,books,doneMap:{},pendingMap:{},groupsMap:{},missingPlatforms:{}};await navigator.clipboard.writeText(JSON.stringify(payload));alert('已提取 '+books.length+' 本，已复制，回 index.html 粘贴同步');}catch(e){alert('书签失败：'+e.message)}})()`;
+  document.getElementById('syncBookmark').textContent = code;
+  // 尝试自动读取剪贴板
+  if(navigator.clipboard && navigator.clipboard.readText){
+    navigator.clipboard.readText().then(t=>{
+      if(t && t.includes('"books"')){ document.getElementById('syncPaste').value = t; document.getElementById('syncLog').textContent='已自动粘贴剪贴板内容，点“粘贴并同步”即可'; }
+    }).catch(()=>{});
+  }
+}
+function copyBookmark(){
+  const code = document.getElementById('syncBookmark').textContent;
+  const done = ()=>{
+    const log = document.getElementById('syncLog');
+    log.innerHTML = '✅ 已复制书签代码！<br><b>下一步：</b><br>1. 打开总表 <a href="https://docs.qq.com/sheet/DRVRKT1JlZW10SWlk?tab=offgyp" target="_blank" style="color:var(--color-info)">https://docs.qq.com/sheet/DRVRKT1JlZW10SWlk?tab=offgyp</a><br>2. 在总表页添加书签：<code>⋮</code> → 添加书签 → 长按新书签 → 修改 → 删掉网址粘贴<br>3. 命名“同步返评”保存，之后改表点它即可';
+    log.style.color='var(--color-success)';
+    log.style.background='rgba(16,185,129,.08)';
+    log.style.padding='10px';
+    log.style.borderRadius='8px';
+    log.style.border='1px solid rgba(16,185,129,.2)';
+    showToast('已复制，下一步去总表添加书签');
+    const btn = document.querySelector('button[onclick="copyBookmark()"]');
+    if(btn){ btn.textContent='✅ 已复制，去总表添加书签'; btn.style.background='var(--color-success)'; }
+  };
+  navigator.clipboard.writeText(code).then(done).catch(()=>{
+    const ta=document.createElement('textarea'); ta.value=code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    done();
+  });
+}
+async function pasteFromClipboard(){
+  const log = document.getElementById('syncLog');
+  try{
+    const t = await navigator.clipboard.readText();
+    if(t && t.trim()){
+      document.getElementById('syncPaste').value = t;
+      log.textContent = '已粘贴 '+t.slice(0,30)+'... 点“粘贴后点此同步”即可';
+      log.style.color='var(--color-success)';
+    } else {
+      log.textContent = '剪贴板为空，请先去总表点书签复制';
+    }
+  }catch(e){
+    log.textContent = '浏览器拦截自动粘贴，请长按文本框 → 粘贴';
+    log.style.color='var(--color-warning)';
+  }
+}
+function closeSync(){ document.getElementById('syncModal').classList.add('hidden'); }
+async function autoFetchByLink(){
+  const url = document.getElementById('syncLink').value.trim();
+  const log = document.getElementById('syncLog');
+  if(!url || !url.includes('docs.qq.com')){ log.textContent='请输入正确的腾讯文档链接'; return; }
+  log.textContent='抓取中...（经 CORS 代理）';
+  const proxies = [
+    'https://corsproxy.io/?' + encodeURIComponent(url),
+    'https://api.allorigins.win/get?url=' + encodeURIComponent(url)
+  ];
+  for(const p of proxies){
+    try{
+      const r = await fetch(p, {cache:'no-store'});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      let htmlText = '';
+      const ct = r.headers.get('content-type')||'';
+      if(ct.includes('application/json')){
+        const j = await r.json();
+        htmlText = j.contents || j.data || JSON.stringify(j);
+      } else {
+        htmlText = await r.text();
+      }
+      if(!htmlText || htmlText.length<1000) throw new Error('返回为空，可能未设为公开');
+      // 尝试从 HTML 中提取表格数据（简单按 DDL/书名 关键词定位）
+      // 若抓取到的是渲染后 HTML，尝试解析 sheet-cell
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlText, 'text/html');
+      const cells = [...doc.querySelectorAll('.sheet-cell,.cell,td')].map(e=>e.textContent.trim()).filter(Boolean);
+      if(cells.length>20){
+        log.textContent='已抓到 '+cells.length+' 个单元格，正在解析...';
+        // 复用书签的表还原逻辑简化：按关键词找表头
+        // 直接提示用书签更准
+        log.textContent='代理可访问但表格为 JS 渲染，代理无法拿到完整数据。请改用上方书签方式（最准）或将总表设为“可下载”后用 CSV 导出。';
+        return;
+      } else {
+        throw new Error('未找到表格单元格');
+      }
+    }catch(e){
+      log.textContent='代理 '+p.slice(0,30)+'... 失败：'+e.message+'，尝试下一个...';
+    }
+  }
+  log.textContent='自动抓取失败：腾讯文档为 JS 渲染，纯代理无法获取。请用书签方式（1 点即复制）';
+}
+async function doSyncPush(){
+  const txt = document.getElementById('syncPaste').value.trim();
+  const log = document.getElementById('syncLog');
+  if(!txt){ log.textContent='请先在总表页点书签复制，再粘贴到此'; return; }
+  let data;
+  if(txt.trim().startsWith('javascript:')){
+    document.getElementById('syncLog').innerHTML = '❌ 你粘贴的是 <b>书签工具代码</b>，不是表格数据<br>正确操作：去总表页 <b>点一下书签“同步返评”</b>，它会弹“已提取 N 本，已复制”，再回本页粘贴';
+    document.getElementById('syncLog').style.color='var(--color-danger)';
+    return;
+  }
+  try{
+    if(txt.trim().startsWith('{')){
+      data=JSON.parse(txt);
+      if(!data.books) throw new Error('需包含 books');
+    } else {
+      // TSV/换行粘贴：尝试按 返评目录列解析
+      const lines = txt.trim().split(/\n/).map(l=>l.split(/\t|\s{2,}/));
+      // 找表头行含 DDL/书名
+      let headerIdx = lines.findIndex(r=> r.join(' ').includes('DDL') && r.join(' ').includes('书名'));
+      if(headerIdx===-1) headerIdx=0;
+      const header = lines[headerIdx];
+      const is返评 = header.some(h=>h.includes('DDL'));
+      const idx = is返评 ? {title:1,ddl:0,url:2,host:5,names:6,status:4} : {title:0,ddl:1,url:2,host:3,names:4};
+      const hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16).slice(0,8)};
+      const books = lines.slice(headerIdx+1).filter(r=>r[idx.title]&&r[idx.title].trim()).map((r,i)=>{
+        const title=r[idx.title]||''; const url=r[idx.url]||''; const ddl=r[idx.ddl]||'';
+        return {id:'bk_'+hash((url||title).trim()||String(i)),t:title,d:ddl,dt:ddl?new Date(ddl).getTime()||null:null,dr:ddl,u:url||'https://docs.qq.com/sheet/DRVRKT1JlZW10SWlk?tab=offgyp',h:r[idx.host]||'',n:(r[idx.names]||'').split(/[\n,，、\s]+/).filter(Boolean),sp:r[idx.status]||''};
+      });
+      data={updatedAt:new Date().toISOString(),source:'https://docs.qq.com/sheet/DRVRKT1JlZW10SWlk?tab=offgyp',books,doneMap:{},pendingMap:{},groupsMap:{},missingPlatforms:{}};
+      log.textContent='已按粘贴文本解析出 '+books.length+' 本，正在同步...';
+    }
+  }catch(e){ log.textContent='解析失败：'+e.message+'\n可尝试用书签复制 JSON'; return; }
+  // 直接应用到本页（无需远程中转，小白零配置）
+  try{
+    applyData(data);
+    localStorage.setItem('BOOKS_JSON_CACHE', JSON.stringify(data));
+    // 同步更新内嵌（仅内存，下次打开仍显示本次同步结果）
+    log.textContent='✅ 已同步 '+data.books.length+' 本，页面已更新（60s 内全员可见，若配了远程中转则自动推送）';
+    showToast('同步成功 '+data.books.length+' 本');
+    // 若配置了远程，顺带推送
+    const remote = getDataUrl();
+    if(remote && remote.startsWith('http') && remote!== 'data/books.json'){
+      try{
+        const r = await fetch(remote, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
+        log.textContent += r.ok ? ' | 已推送到远程' : ' | 远程推送失败 '+r.status;
+      }catch(e){ log.textContent += ' | 远程推送跳过'; }
+    }
+    setTimeout(closeSync, 1200);
+  }catch(e){ log.textContent='同步失败：'+e.message; }
+}
+
+function openSettings(){
+  const cur = localStorage.getItem('BOOKS_JSON_URL') || '';
+  document.getElementById('cfgUrl').value = cur;
+  document.getElementById('cfgInterval').value = String(POLL_INTERVAL);
+  document.getElementById('cfgTestResult').textContent = '当前生效地址：' + getDataUrl();
+  document.getElementById('settingsModal').classList.remove('hidden');
+}
+function closeSettings(){ document.getElementById('settingsModal').classList.add('hidden'); }
+async function testDataUrl(){
+  const url = document.getElementById('cfgUrl').value.trim() || 'data/books.json';
+  const el = document.getElementById('cfgTestResult');
+  el.textContent = '测试中...';
+  try{
+    const u = url + (url.includes('?') ? '&' : '?') + 'v=' + Date.now();
+    const r = await fetch(u, {cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const j = await r.json();
+    el.innerHTML = '✅ 成功：' + (j.books?.length||0) + '本书，更新于 ' + (j.updatedAt||'未知') + '<br><code style="word-break:break-all">' + url + '</code>';
+  }catch(e){ el.textContent = '❌ 失败：' + e.message + '（手机 file:// 需填 https 远程地址）'; }
+}
+function saveSettings(){
+  const url = document.getElementById('cfgUrl').value.trim();
+  const iv = parseInt(document.getElementById('cfgInterval').value,10);
+  if(url) localStorage.setItem('BOOKS_JSON_URL', url); else localStorage.removeItem('BOOKS_JSON_URL');
+  localStorage.setItem('POLL_INTERVAL', String(iv));
+  location.reload();
+}
+function copySettingsLink(){
+  const url = document.getElementById('cfgUrl').value.trim() || getDataUrl();
+  if(!url || url==='data/books.json'){ showToast('请先填写远程 JSON 地址'); return; }
+  const link = location.href.split('?')[0].split('#')[0] + '?src=' + encodeURIComponent(url);
+  copyText(link); showToast('已复制分享链接');
+}
+function applyPastedJson(){
+  const t = document.getElementById('cfgPaste').value.trim();
+  if(!t){ showToast('请先粘贴 JSON'); return; }
+  try{
+    const j = JSON.parse(t);
+    applyData(j);
+    // 也存一份到 localStorage 供离线
+    localStorage.setItem('BOOKS_JSON_CACHE', t);
+    closeSettings();
+    showToast('已加载粘贴的 JSON（仅本次，刷新后仍按远程地址）');
+  }catch(e){ showToast('JSON 解析失败：'+e.message); }
+}
+
+let MASTER_BOOKS = [];
+let DONE_MAP = {};
+let PENDING_MAP = {};
+let GROUPS_MAP = {};
+let MISSING_PLATFORMS = {};
+let DATA_META = { updatedAt: null, source: '' };
+let _countdownTimer = null;
+let _pollTimer = null;
+let _countdown = 60;
+let POLL_INTERVAL = parseInt(localStorage.getItem('POLL_INTERVAL')||'60000',10); // 60s 可改为 30000
+
+async function loadData({silent=false}={}){
+  const dot = document.getElementById('liveDot');
+  const btn = document.getElementById('refreshBtn');
+  if(!silent){ dot.classList.add('loading'); btn.disabled=true; btn.textContent='⏳ 刷新中...'; }
+  try{
+    const res = await fetch(getDataUrl() + (getDataUrl().includes('?') ? '&' : '?') + 'v=' + Date.now(), {cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const json = await res.json();
+    applyData(json);
+    dot.classList.remove('off','loading');
+    dot.title = '自动刷新正常';
+    if(!silent) showToast('数据已更新 ✓');
+  }catch(e){
+    console.error('[loadData] failed', e);
+    dot.classList.add('off');
+    dot.classList.remove('loading');
+    dot.title = '刷新失败：'+e.message;
+    document.getElementById('updateTime').textContent = DATA_META.updatedAt ? new Date(DATA_META.updatedAt).toLocaleString('zh-CN') + '（离线）' : '加载失败，请检查 data/books.json';
+    // 尝试嵌入数据降级（file:// 无需配置即显示）
+      try{
+        const emb = document.getElementById('embedded-data');
+        if(emb && emb.textContent.trim()){
+          const ej = JSON.parse(emb.textContent);
+          if(ej.books && ej.books.length){ applyData(ej); document.getElementById('liveDot').classList.remove('off'); document.getElementById('liveDot').title='显示内置数据（离线）'; showToast('已加载内置数据'); return; }
+        }
+      }catch(e2){}
+      if(MASTER_BOOKS.length===0){
+      document.getElementById('booksGrid').innerHTML = '<div class="empty-state"><div class="big">⚠️</div>数据加载失败<br><small style="color:var(--text-muted)">'+ String(e.message) +'<br>请检查数据源设置 ⚙️（手机 file:// 必须填 https 远程地址）或确认 data/books.json 已生成</small></div>';
+    } else {
+      if(!silent) showToast('刷新失败，显示离线缓存数据');
+    }
+  }finally{
+    if(!silent){ btn.disabled=false; btn.textContent='🔄 立即刷新'; }
+    resetCountdown();
+  }
+}
+function applyData(json){
+  MASTER_BOOKS = json.books || [];
+  DONE_MAP = json.doneMap || {};
+  PENDING_MAP = json.pendingMap || {};
+  GROUPS_MAP = json.groupsMap || {};
+  MISSING_PLATFORMS = json.missingPlatforms || {};
+  DATA_META = { updatedAt: json.updatedAt, source: json.source };
+  const t = json.updatedAt ? new Date(json.updatedAt).toLocaleString('zh-CN') : '未知';
+  document.getElementById('updateTime').textContent = t;
+  document.getElementById('dataSource').textContent = json.source ? '· 源：'+ json.source : '';
+  calculateMetrics();
+  renderBooks();
+}
+function resetCountdown(){
+  _countdown = POLL_INTERVAL/1000;
+  const el = document.getElementById('countdown');
+  if(_countdownTimer) clearInterval(_countdownTimer);
+  _countdownTimer = setInterval(()=>{
+    _countdown--;
+    if(el) el.textContent = _countdown + 's';
+    if(_countdown<=0) _countdown = POLL_INTERVAL/1000;
+  },1000);
+}
+function startPolling(){
+  if(_pollTimer) clearInterval(_pollTimer);
+  _pollTimer = setInterval(()=> loadData({silent:true}), POLL_INTERVAL);
+  document.addEventListener('visibilitychange', ()=>{
+    if(!document.hidden) loadData({silent:true});
+  });
+  window.addEventListener('online', ()=> loadData({silent:true}));
+}
+function manualRefresh(){ loadData({silent:false}); }
+
+const STATUS_ORDER = { overdue:0, today:1, upcoming:2, active:3, pending:4 };
+const DAY_MS = 86400000;
+
+function getStatus(book){
+  if(!book.dt) return { type:'pending', label:'📌 筹备中', detail:'截稿日期待定', badge:'badge-muted', card:'status-muted' };
+  const now = new Date();
+  const dd = new Date(book.dt);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const target = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate()).getTime();
+  const daysLeft = Math.round((target - today) / DAY_MS);
+  const md = `${dd.getMonth()+1}月${dd.getDate()}日`;
+  if(daysLeft < 0) return { type:'overdue', label:`🚨 已逾期 ${-daysLeft} 天`, detail:`${md} 已过，逾期 ${-daysLeft} 天`, badge:'badge-danger', card:'status-danger', overdueDays:-daysLeft };
+  if(daysLeft === 0) return { type:'today', label:'🔥 今日到期', detail:`${md} · 今日到期`, badge:'badge-urgent', card:'status-urgent' };
+  if(daysLeft === 1) return { type:'upcoming', label:'⏳ 明天到期', detail:`${md} · 还剩 1 天`, badge:'badge-warning', card:'status-warning' };
+  if(daysLeft === 2) return { type:'upcoming', label:'⏳ 后天到期', detail:`${md} · 还剩 2 天`, badge:'badge-warning', card:'status-warning' };
+  if(daysLeft <= 7) return { type:'active', label:`📖 还剩 ${daysLeft} 天到期`, detail:`${md} · 还剩 ${daysLeft} 天`, badge:'badge-normal', card:'status-normal' };
+  return { type:'active', label:`📖 还剩 ${daysLeft} 天到期`, detail:`${md} · 还剩 ${daysLeft} 天`, badge:'badge-normal', card:'status-normal' };
+}
+
+function sortBooks(list){
+  return list.slice().sort((a,b)=>{
+    const sa = STATUS_ORDER[getStatus(a).type] ?? 4, sb = STATUS_ORDER[getStatus(b).type] ?? 4;
+    if(sa !== sb) return sa - sb;
+    const da = a.dt ?? Infinity, db = b.dt ?? Infinity;
+    return da - db;
+  });
+}
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function bookDoneNames(book){ return DONE_MAP[book.id] || []; }
+function bookPendingNames(book){
+  if(PENDING_MAP[book.id]) return PENDING_MAP[book.id];
+  const done = new Set(bookDoneNames(book));
+  return (book.n || []).filter(nm => !done.has(nm));
+}
+
+const GROUP_COLORS = {
+  '甜甜圈': { bg:'#ffe4ec', fg:'#d6336c', border:'#f4a0bc' },
+  '书适圈': { bg:'#e3f0ff', fg:'#1f6feb', border:'#9dc2f2' },
+  '马拉松': { bg:'#fff1e0', fg:'#d97800', border:'#f2c18a' },
+  '读上高楼': { bg:'#e4f7ee', fg:'#0d9d67', border:'#8fd9b8' },
+  '天天向上书友会': { bg:'#eee8fb', fg:'#7b4fd8', border:'#c5b2ef' },
+  '卡皮巴拉读书群': { bg:'#fffbe0', fg:'#b98a00', border:'#e8d789' },
+  '草木有趣': { bg:'#e2f5f8', fg:'#0b8b9e', border:'#93d4dd' },
+  'QQ': { bg:'#eaeaea', fg:'#5f6b76', border:'#c2c9d0' }
+};
+function normName(s){
+  return String(s||'').replace(/\s+/g,'')
+    .replace(/書/g,'书').replace(/裡/g,'里').replace(/閲/g,'阅')
+    .replace(/齋/g,'斋').replace(/峯/g,'峰').replace(/煒/g,'炜')
+    .toLowerCase();
+}
+function groupOf(bookId, name){
+  const m = GROUPS_MAP[bookId];
+  if(!m) return '';
+  return m[normName(name)] || '';
+}
+function groupStyle(group){
+  const c = GROUP_COLORS[group];
+  if(!c) return { bg:'#f1f3f5', fg:'#495057', border:'#d5dbe1' };
+  return c;
+}
+function missingPlatformsOf(book, nm){
+  const m = MISSING_PLATFORMS[book.id];
+  if(!m) return [];
+  const mArr = m[normName(nm)];
+  return mArr || [];
+}
+function missingPlatformsOf(book, nm){
+  const m = MISSING_PLATFORMS[book.id];
+  if(!m) return [];
+  const mArr = m[normName(nm)];
+  return mArr || [];
+}
+function isPastDdl(book){
+  const s = getStatus(book);
+  return s.type==='overdue' || s.type==='today';
+}
+function effectiveDone(book){
+  if(!isPastDdl(book)) return bookDoneNames(book);
+  return bookDoneNames(book).filter(nm => missingPlatformsOf(book, nm).length === 0);
+}
+function effectivePending(book){
+  const base = bookPendingNames(book);
+  if(!isPastDdl(book)) return base;
+  const extra = bookDoneNames(book).filter(nm => missingPlatformsOf(book, nm).length > 0);
+  const seen = new Set(base.map(normName));
+  const out = base.slice();
+  extra.forEach(nm=>{ if(!seen.has(normName(nm))){ seen.add(normName(nm)); out.push(nm); } });
+  return out;
+}
+function nameTag(book, nm, cls, icon){
+  const g = groupOf(book.id, nm);
+  const miss = missingPlatformsOf(book, nm);
+  const missBadge = miss.map(p => `<b class="miss-p" title="已登记报名但未反馈该平台">缺:${esc(p)}</b>`).join('');
+  const tagCls = cls === 'tag-done' ? 'tag-done tag-link' : 'tag-remind tag-link';
+  const title = cls === 'tag-done' ? `点击查看 ${esc(nm)} 的逾期统计` : `点击查看 ${esc(nm)} 的逾期统计`;
+  const click = `onclick="openStats('${book.id}', '${esc(nm)}')" title="${title}"`;
+  if(!g) return `<span class="tag-pill ${tagCls}" ${click}>${icon}${esc(nm)}${missBadge}</span>`;
+  const c = groupStyle(g);
+  return `<span class="tag-pill ${tagCls}" style="border-color:${c.border}" ${click}>${icon}${esc(nm)}<em class="g-name" style="color:${c.fg};border-color:${c.border};background:${c.bg}">${esc(g)}</em>${missBadge}</span>`;
+}
+
+let currentFilter = 'all';
+let searchQuery = '';
+let statsName = '';
+
+function toDateStr(dt){ return new Date(dt).toISOString().slice(0,10); }
+
+function overdueStatsFor(name, startStr, endStr){
+  const startT = new Date(startStr + 'T00:00:00').getTime();
+  const endT = new Date(endStr + 'T00:00:00').getTime();
+  const rows = [];
+  MASTER_BOOKS.forEach(book=>{
+    if(!book.dt) return;
+    const dtStr = toDateStr(book.dt);
+    if(dtStr < startStr || dtStr > endStr) return;
+    const pending = effectivePending(book);
+    const isPending = pending.some(p=>normName(p)===normName(name));
+    if(!isPending) return;
+    const s = getStatus(book);
+    if(s.type !== 'overdue') return;
+    const miss = missingPlatformsOf(book, name);
+    rows.push({ book, overdueDays: s.overdueDays, miss });
+  });
+  rows.sort((a,b)=>b.overdueDays - a.overdueDays);
+  const total = rows.reduce((acc,r)=>acc+r.overdueDays,0);
+  return { rows, count: rows.length, total };
+}
+
+function openStats(bookId, name){
+  statsName = name;
+  document.getElementById('statsTitle').textContent = `${name} 的逾期统计`;
+  const dates = MASTER_BOOKS.filter(b=>b.dt).map(b=>toDateStr(b.dt)).sort();
+  const today = new Date();
+  document.getElementById('rangeStart').value = dates[0] || today.toISOString().slice(0,10);
+  document.getElementById('rangeEnd').value = today.toISOString().slice(0,10);
+  document.getElementById('statsModal').classList.remove('hidden');
+  renderStats();
+}
+
+function closeStats(){
+  document.getElementById('statsModal').classList.add('hidden');
+}
+
+function renderStats(){
+  const startStr = document.getElementById('rangeStart').value;
+  const endStr = document.getElementById('rangeEnd').value;
+  if(!startStr || !endStr) return;
+  const { rows, count, total } = overdueStatsFor(statsName, startStr, endStr);
+
+  document.getElementById('statsSummary').innerHTML = `
+    <div class="stat-mini danger"><span class="v">${count} <small>次</small></span><span class="l">区间内逾期书数</span></div>
+    <div class="stat-mini warning"><span class="v">${total} <small>天</small></span><span class="l">累计逾期天数</span></div>
+  `;
+
+  const body = document.getElementById('statsBody');
+  if(rows.length === 0){
+    body.innerHTML = `<tr><td colspan="4" class="modal-empty">该区间内没有逾期记录</td></tr>`;
+  } else {
+    body.innerHTML = rows.map(r=>{
+      const statusChip = r.miss.length > 0
+        ? `<span class="status-chip partial" title="已交但缺平台">🟠 缺${r.miss.join('、')}</span>`
+        : `<span class="status-chip pending">🔴 未交</span>`;
+      return `<tr>
+        <td class="title-cell"><span class="bname">${esc(r.book.t)}</span><span class="bmeta">群主：${esc(r.book.h)}</span></td>
+        <td class="ddl-cell">${r.book.dr || toDateStr(r.book.dt)}</td>
+        <td>${statusChip}</td>
+        <td class="days">${r.overdueDays} 天</td>
+      </tr>`;
+    }).join('');
+  }
+
+  const uniqueBooks = new Set(rows.map(r=>r.book.id)).size;
+  document.getElementById('statsFooter').innerHTML =
+    count > 0
+      ? `<span>共 ${uniqueBooks} 本 · 逾期合计 <b>${total} 天</b></span><span style="font-size:.7rem;color:var(--text-muted)">逾期天数=今天−截稿日（持续累加，未交至今）</span>`
+      : `<span>该区间内 ${statsName} 无逾期</span>`;
+}
+
+function calculateMetrics(){
+  let overdue=0, today=0, remind=0, active=0;
+  MASTER_BOOKS.forEach(b=>{
+    const s = getStatus(b);
+    if(s.type==='overdue') overdue++;
+    if(s.type==='today') today++;
+    if(s.type==='active') active++;
+    remind += effectivePending(b).length;
+  });
+  document.getElementById('statOverdue').innerHTML = `${overdue} <small>本</small>`;
+  document.getElementById('statToday').innerHTML = `${today} <small>本</small>`;
+  document.getElementById('statRemind').innerHTML = `${remind} <small>人次</small>`;
+  document.getElementById('statActive').innerHTML = `${active} <small>本</small>`;
+  // update tab counts
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    const f = btn.dataset.f;
+    const cnt = getFilteredByFilter(f).length;
+    btn.innerHTML = btn.textContent.replace(/\s*\d*$/, '') + `<span class="cnt">${cnt}</span>`;
+  });
+}
+
+function getFilteredByFilter(f){
+  return MASTER_BOOKS.filter(b=>{
+    const s = getStatus(b);
+    if(f==='overdue' && s.type!=='overdue') return false;
+    if(f==='today' && s.type!=='today') return false;
+    if(f==='upcoming' && s.type!=='upcoming') return false;
+    if(f==='active' && s.type!=='active') return false;
+    if(f==='pending' && s.type!=='pending') return false;
+    return true;
+  });
+}
+
+function renderBooks(){
+  const container = document.getElementById('booksGrid');
+  container.innerHTML = '';
+
+  let filtered = getFilteredByFilter(currentFilter);
+  if(searchQuery.trim()){
+    const q = searchQuery.trim().toLowerCase();
+    filtered = filtered.filter(b=>{
+      const titleMatch = b.t.toLowerCase().includes(q);
+      const hostMatch = b.h.toLowerCase().includes(q);
+      const phaseMatch = (b.sp||'').toLowerCase().includes(q);
+      const ddlMatch = (b.dr||'').toLowerCase().includes(q) || (b.d||'').includes(q);
+      const nameMatch = b.n.some(nm=>nm.toLowerCase().includes(q));
+      return titleMatch || hostMatch || phaseMatch || ddlMatch || nameMatch;
+    });
+  }
+  filtered = sortBooks(filtered);
+
+  if(filtered.length===0){
+    container.innerHTML = '<div class="empty-state"><div class="big">🔍</div>未找到符合条件的书目</div>';
+    return;
+  }
+
+  filtered.forEach(book=>{
+    const s = getStatus(book);
+    const hostColor = book.h==='西西' ? '#38bdf8' : '#c084fc';
+    const doneNames = effectiveDone(book);
+    const pendingNames = effectivePending(book);
+    const card = document.createElement('div');
+    card.className = `card ${s.card}`;
+    card.innerHTML = `
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <h2>${esc(book.t)}</h2>
+          <div class="card-meta">
+            <span>📅 截稿：${book.dr ? '2026年' + book.dr : '待定'}</span>
+            <span class="sep">·</span>
+            <span class="ddl-detail">${s.detail}</span>
+            <span class="sep">·</span>
+            <span style="color:${hostColor}">👑 群主：${esc(book.h)}</span>
+            ${book.sp ? `<span class="phase-tag">${esc(book.sp)}</span>` : ''}
+          </div>
+        </div>
+        <span class="badge ${s.badge}">${s.label}</span>
+      </div>
+
+      <div class="names-section">
+        <div class="names-row">
+          <span class="names-label">🔴 待提醒:</span>
+          <div class="names-tags">
+            ${pendingNames.length > 0
+              ? pendingNames.map(nm => nameTag(book, nm, 'tag-remind', '@')).join('')
+              : '<span class="empty-hint">总表暂无待提醒名单</span>'}
+          </div>
+        </div>
+        ${doneNames.length > 0 ? `
+        <div class="names-row">
+          <span class="names-label">🟢 已完成:</span>
+          <div class="names-tags">
+            ${doneNames.map(nm => nameTag(book, nm, 'tag-done', '✓ ')).join('')}
+          </div>
+        </div>` : ''}
+      </div>
+
+      <div class="card-actions">
+        ${pendingNames.length > 0
+          ? `<button class="btn btn-copy" onclick="openRemindCopy('${book.id}')">📋 复制催办通知</button>`
+          : `<span class="btn btn-disabled btn-link">✓ 无需催办</span>`}
+        <a href="${book.u}" target="_blank" class="btn btn-link" title="打开该书返评表格">🔗 表格</a>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function setFilter(f, btn){
+  currentFilter = f;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderBooks();
+}
+
+function onSearchChange(){
+  searchQuery = document.getElementById('searchInput').value;
+  renderBooks();
+}
+
+let remindBookId = '';
+const GROUP_ORDER = ['甜甜圈','书适圈','马拉松','读上高楼','天天向上书友会','卡皮巴拉读书群','草木有趣','QQ'];
+
+function buildReminderText(book, names, groupLabel){
+  const s = getStatus(book);
+  const mentions = names.map(nm=>{
+    const miss = missingPlatformsOf(book, nm);
+    return miss.length ? `@${nm}（缺：${miss.join('、')}）` : `@${nm}`;
+  }).join(' ');
+  const head = groupLabel ? `【${groupLabel}书友 · 返评提醒】` : '【返评提醒 · 书评履约催办】';
+  return `${head}\n` +
+    `📚 书名：《${book.t}》\n` +
+    `⏰ 截稿日期：2026年${book.dr}（${s.label}）\n` +
+    `👥 ${groupLabel ? groupLabel + '书友：' : '待提醒书友：'}${mentions}\n` +
+    `📝 返评填写表格：\n${book.u}\n` +
+    `📌 请尽快补齐反馈，感谢配合！✨`;
+}
+
+function openRemindCopy(bookId){
+  remindBookId = bookId;
+  const book = MASTER_BOOKS.find(b=>b.id===bookId);
+  const pendingNames = effectivePending(book);
+  document.getElementById('remindTitle').textContent = `按群复制催办通知 · 《${book.t}》`;
+
+  const groups = {};
+  pendingNames.forEach(nm=>{
+    const g = groupOf(bookId, nm) || '未分组';
+    (groups[g] = groups[g] || []).push(nm);
+  });
+
+  const container = document.getElementById('remindGroups');
+  container.innerHTML = GROUP_ORDER.filter(g=>groups[g]).map(g=>{
+    const c = groupStyle(g);
+    const members = groups[g];
+    const preview = buildReminderText(book, members, g).replace(/</g,'&lt;');
+    return `<div class="remind-group">
+      <div class="rg-head">
+        <span class="rg-name" style="color:${c.fg}">${esc(g)}</span>
+        <span class="rg-count">${members.length} 人</span>
+        <button class="btn btn-copy" onclick="copyReminderByGroup('${esc(g)}', this)">📋 复制本群</button>
+      </div>
+      <div class="rg-members">${members.map(mn=>nameTag(book, mn, 'tag-remind', '@')).join('')}</div>
+      <div class="rg-preview">${preview}</div>
+    </div>`;
+  }).join('');
+
+  if(groups['未分组']){
+    const c = groupStyle('');
+    container.innerHTML += `<div class="remind-group">
+      <div class="rg-head">
+        <span class="rg-name">未分组</span>
+        <span class="rg-count">${groups['未分组'].length} 人</span>
+        <button class="btn btn-copy" onclick="copyReminderByGroup('未分组', this)">📋 复制本群</button>
+      </div>
+      <div class="rg-members">${groups['未分组'].map(mn=>nameTag(book, mn, 'tag-remind', '@')).join('')}</div>
+      <div class="rg-preview">${buildReminderText(book, groups['未分组'], '未分组').replace(/</g,'&lt;')}</div>
+    </div>`;
+  }
+
+  const allBtn = document.querySelector('#remindModal .remind-toolbar .btn-copy');
+  allBtn.firstChild.textContent = `📋 复制全部（${pendingNames.length}人）`;
+  document.getElementById('remindModal').classList.remove('hidden');
+}
+
+function closeRemindCopy(){
+  document.getElementById('remindModal').classList.add('hidden');
+  document.getElementById('remindGroups').innerHTML = '';
+}
+
+function copyReminderByGroup(group, btnEl){
+  const book = MASTER_BOOKS.find(b=>b.id===remindBookId);
+  let names;
+  if(group === ''){
+    names = effectivePending(book);
+  } else {
+    names = effectivePending(book).filter(nm=>{
+      const g = groupOf(book.id, nm) || '未分组';
+      return g === group;
+    });
+  }
+  const text = buildReminderText(book, names, group === '' ? '' : group);
+  showToast(`已复制${group === '' ? '全部' : `「${group}」群`}的催办文案！`);
+  copyText(text);
+}
+
+function copyText(text){
+  navigator.clipboard.writeText(text).then(()=>{}).catch(()=>{
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  });
+}
+
+function copyRawText(btnEl){
+  const book = MASTER_BOOKS.find(b=>b.id===remindBookId);
+  const names = effectivePending(book);
+  const lines = names.map(nm=>{
+    const g = groupOf(book.id, nm) || '未分组';
+    const miss = missingPlatformsOf(book, nm);
+    return `${g}\t${nm}${miss.length ? `\t缺：${miss.join('、')}` : ''}`;
+  });
+  copyText(lines.join('\n'));
+  showToast('已复制群主名单（群名\t名字\t缺平台）到剪贴板！');
+}
+
+function showToast(msg){
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>toast.classList.remove('show'), 2500);
+}
+
+// file:// 友好提示
+if(location.protocol === 'file:' && getDataUrl() === 'data/books.json'){
+  document.getElementById('updateTime').textContent = 'file:// 需先在 ⚙️ 设置远程 JSON 地址';
+  document.getElementById('liveDot').classList.add('off');
+  // 尝试从缓存恢复
+  try{ const c = localStorage.getItem('BOOKS_JSON_CACHE'); if(c) applyData(JSON.parse(c)); }catch(e){}
+}
+loadData({silent:false});
+startPolling();
+// 顺便缓存成功数据到 localStorage 供 file:// 离线
+const _origApply = applyData;
+applyData = function(j){ _origApply(j); try{ localStorage.setItem('BOOKS_JSON_CACHE', JSON.stringify(j)); }catch(e){} };
+
+</script>
+</body>
+</html>
