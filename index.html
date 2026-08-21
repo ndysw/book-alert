@@ -643,6 +643,13 @@ async function loadData({silent=false}={}){
   }
 }
 function applyData(json){
+  if(!json || !Array.isArray(json.books) || json.books.length===0){
+    console.warn('applyData empty, fallback to embedded');
+    try{
+      const emb = document.getElementById('embedded-data');
+      if(emb){ const ej=JSON.parse(emb.textContent); if(ej.books && ej.books.length){ json=ej; } }
+    }catch(e){}
+  }
   MASTER_BOOKS = json.books || [];
   DONE_MAP = json.doneMap || {};
   PENDING_MAP = json.pendingMap || {};
