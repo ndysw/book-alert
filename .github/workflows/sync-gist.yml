@@ -32,10 +32,12 @@ jobs:
           const TOKEN = process.env.GIST_TOKEN;
           if(!TOKEN){ console.log('GIST_TOKEN 未配置，跳过'); process.exit(0); }
           const browser = await chromium.launch({ headless: true });
-          const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+          const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' });
           console.log('goto', SHEET);
-          await page.goto(SHEET, { waitUntil: 'networkidle', timeout: 60000 });
-          await page.waitForTimeout(8000);
+          try{
+            await page.goto(SHEET, { waitUntil: 'domcontentloaded', timeout: 90000 });
+          }catch(e){ console.log('goto timeout, continue', e.message); }
+          await page.waitForTimeout(12000);
           // 提取表格（按返评目录列：A:DDL B:书名 C:交评地址 D:状态自动 E:状态 F:群主 G:名单）
           const table = await page.evaluate(() => {
             const sels = ['.sheet-cell','.cell','td','[data-cell]'];
@@ -48,7 +50,12 @@ jobs:
             return { table: t.slice(0,60), cells: els.length };
           });
           console.log('cells', table.cells, 'rows', table.table?.length);
-          if(!table.table || table.table.length < 3){ console.log('提取失败', table.html); await browser.close(); process.exit(1); }
+          if(!table.table || table.table.length < 3){
+            console.log('提取失败，仅得到', table.html?.slice(0,800));
+            console.log('可能为 Canvas 渲染或需更长等待，已跳过本次更新，保留旧数据');
+            await browser.close();
+            process.exit(0);
+          }
           const header = table.table[0];
           const idx = { title:1, ddl:0, url:2, status:4, host:5, names:6 };
           const hash=s=>{let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return h.toString(16).slice(0,8)};
